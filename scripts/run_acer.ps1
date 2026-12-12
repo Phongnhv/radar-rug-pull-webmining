@@ -7,6 +7,8 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 if (-not $env:DUCKDB_MEMORY_LIMIT) { $env:DUCKDB_MEMORY_LIMIT = "4GB" }
 if (-not $env:DUCKDB_THREADS) { $env:DUCKDB_THREADS = "4" }
 $env:PYTHONIOENCODING = "utf-8"
+# PowerShell 5.1 đọc stdout của python theo bảng mã OEM nên chữ có dấu bị hỏng trong log; đọc theo UTF-8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 New-Item -ItemType Directory -Force data | Out-Null
 git pull --rebase --autostash
 python -m pip install -q -r requirements.txt
