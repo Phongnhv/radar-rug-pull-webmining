@@ -1,0 +1,1270 @@
+{
+  "splits": {
+    "train": [
+      "2026-08-15",
+      "2026-08-22"
+    ],
+    "val": [
+      "2026-08-22",
+      "2026-08-24"
+    ],
+    "test": [
+      "2026-08-24",
+      "2026-08-28"
+    ]
+  },
+  "results": [
+    {
+      "checkpoint_s": 0,
+      "features": [
+        "cr_prev_5d",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol",
+        "nb1_mean_cr_prev_5d",
+        "nb1_mean_cr_prev_24h",
+        "nb1_mean_cr_prev_1h",
+        "nb1_mean_cr_gap_s",
+        "nb1_mean_cr_prev_grad",
+        "nb1_mean_cr_prev_drain",
+        "nb1_mean_cr_prev_surv",
+        "nb1_mean_cr_prev_drain_rate",
+        "nb1_mean_name_dup_24h",
+        "nb1_mean_sym_dup_24h",
+        "nb1_mean_nm_prev_grad",
+        "nb1_mean_nm_prev_drain",
+        "nb1_mean_nm_prev_surv",
+        "nb1_mean_name_len",
+        "nb1_mean_sym_len",
+        "nb1_mean_uri_ipfs",
+        "nb1_mean_mayhem",
+        "nb1_mean_creator_ne_signer",
+        "nb1_mean_hour_utc",
+        "nb1_mean_n_trades",
+        "nb1_mean_n_buys",
+        "nb1_mean_n_sells",
+        "nb1_mean_n_wallets",
+        "nb1_mean_n_wallets_other",
+        "nb1_mean_buy_sol",
+        "nb1_mean_sell_sol",
+        "nb1_mean_cr_buy_sol",
+        "nb1_mean_cr_sell_sol",
+        "nb1_mean_cr_sold",
+        "nb1_mean_real_sol_now",
+        "nb1_mean_real_sol_max",
+        "nb1_mean_drained_now",
+        "nb1_mean_first_other_offset",
+        "nb1_mean_max_buy_sol",
+        "nb2_mean_cr_prev_5d",
+        "nb2_mean_cr_prev_24h",
+        "nb2_mean_cr_prev_1h",
+        "nb2_mean_cr_gap_s",
+        "nb2_mean_cr_prev_grad",
+        "nb2_mean_cr_prev_drain",
+        "nb2_mean_cr_prev_surv",
+        "nb2_mean_cr_prev_drain_rate",
+        "nb2_mean_name_dup_24h",
+        "nb2_mean_sym_dup_24h",
+        "nb2_mean_nm_prev_grad",
+        "nb2_mean_nm_prev_drain",
+        "nb2_mean_nm_prev_surv",
+        "nb2_mean_name_len",
+        "nb2_mean_sym_len",
+        "nb2_mean_uri_ipfs",
+        "nb2_mean_mayhem",
+        "nb2_mean_creator_ne_signer",
+        "nb2_mean_hour_utc",
+        "nb2_mean_n_trades",
+        "nb2_mean_n_buys",
+        "nb2_mean_n_sells",
+        "nb2_mean_n_wallets",
+        "nb2_mean_n_wallets_other",
+        "nb2_mean_buy_sol",
+        "nb2_mean_sell_sol",
+        "nb2_mean_cr_buy_sol",
+        "nb2_mean_cr_sell_sol",
+        "nb2_mean_cr_sold",
+        "nb2_mean_real_sol_now",
+        "nb2_mean_real_sol_max",
+        "nb2_mean_drained_now",
+        "nb2_mean_first_other_offset",
+        "nb2_mean_max_buy_sol",
+        "nb1_max_cr_prev_5d",
+        "nb1_max_cr_prev_24h",
+        "nb1_max_cr_prev_1h",
+        "nb1_max_cr_gap_s",
+        "nb1_max_cr_prev_grad",
+        "nb1_max_cr_prev_drain",
+        "nb1_max_cr_prev_surv",
+        "nb1_max_cr_prev_drain_rate",
+        "nb1_max_name_dup_24h",
+        "nb1_max_sym_dup_24h",
+        "nb1_max_nm_prev_grad",
+        "nb1_max_nm_prev_drain",
+        "nb1_max_nm_prev_surv",
+        "nb1_max_name_len",
+        "nb1_max_sym_len",
+        "nb1_max_uri_ipfs",
+        "nb1_max_mayhem",
+        "nb1_max_creator_ne_signer",
+        "nb1_max_hour_utc",
+        "nb1_max_n_trades",
+        "nb1_max_n_buys",
+        "nb1_max_n_sells",
+        "nb1_max_n_wallets",
+        "nb1_max_n_wallets_other",
+        "nb1_max_buy_sol",
+        "nb1_max_sell_sol",
+        "nb1_max_cr_buy_sol",
+        "nb1_max_cr_sell_sol",
+        "nb1_max_cr_sold",
+        "nb1_max_real_sol_now",
+        "nb1_max_real_sol_max",
+        "nb1_max_drained_now",
+        "nb1_max_first_other_offset",
+        "nb1_max_max_buy_sol",
+        "nb_indeg",
+        "nb_wdeg",
+        "nbl_good_w",
+        "nbl_bad_w",
+        "nbl_known_frac",
+        "nbl_good_rate",
+        "nbl_lp1",
+        "nbl_lp3"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.19731179559715303
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.21781983692982743
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.20278096456779773
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.2435992147601053,
+            0.001206478632889324
+          ],
+          "mcc": [
+            0.251517284767321,
+            0.0034323012080326844
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.2397586457570898,
+            0.0011361736532332818
+          ],
+          "mcc": [
+            0.22471731068761333,
+            0.0035533693893825442
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.1849027623461591,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.2721957943677563,
+              "mcc": 0.2730396079694938
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.28852721507391976,
+              "mcc": 0.2650887311292097
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.24321201143008037,
+              "mcc": 0.2491001090648682
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.24131136612458937,
+              "mcc": 0.22347201989944704
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.19806435948511905,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.270420463157866,
+              "mcc": 0.2742874085806396
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.2849781441097695,
+              "mcc": 0.27362679610493046
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.2423537399075757,
+              "mcc": 0.24908046679866977
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.2393402387137317,
+              "mcc": 0.22112372682253814
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.1556331452975754,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.271649166589887,
+              "mcc": 0.2737814790611933
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.2955294674338246,
+              "mcc": 0.2669801211701582
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.2452318929426598,
+              "mcc": 0.25637127843842505
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.2386243324329484,
+              "mcc": 0.22955618534085473
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 30,
+      "features": [
+        "cr_prev_5d",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol",
+        "nb1_mean_cr_prev_5d",
+        "nb1_mean_cr_prev_24h",
+        "nb1_mean_cr_prev_1h",
+        "nb1_mean_cr_gap_s",
+        "nb1_mean_cr_prev_grad",
+        "nb1_mean_cr_prev_drain",
+        "nb1_mean_cr_prev_surv",
+        "nb1_mean_cr_prev_drain_rate",
+        "nb1_mean_name_dup_24h",
+        "nb1_mean_sym_dup_24h",
+        "nb1_mean_nm_prev_grad",
+        "nb1_mean_nm_prev_drain",
+        "nb1_mean_nm_prev_surv",
+        "nb1_mean_name_len",
+        "nb1_mean_sym_len",
+        "nb1_mean_uri_ipfs",
+        "nb1_mean_mayhem",
+        "nb1_mean_creator_ne_signer",
+        "nb1_mean_hour_utc",
+        "nb1_mean_n_trades",
+        "nb1_mean_n_buys",
+        "nb1_mean_n_sells",
+        "nb1_mean_n_wallets",
+        "nb1_mean_n_wallets_other",
+        "nb1_mean_buy_sol",
+        "nb1_mean_sell_sol",
+        "nb1_mean_cr_buy_sol",
+        "nb1_mean_cr_sell_sol",
+        "nb1_mean_cr_sold",
+        "nb1_mean_real_sol_now",
+        "nb1_mean_real_sol_max",
+        "nb1_mean_drained_now",
+        "nb1_mean_first_other_offset",
+        "nb1_mean_max_buy_sol",
+        "nb2_mean_cr_prev_5d",
+        "nb2_mean_cr_prev_24h",
+        "nb2_mean_cr_prev_1h",
+        "nb2_mean_cr_gap_s",
+        "nb2_mean_cr_prev_grad",
+        "nb2_mean_cr_prev_drain",
+        "nb2_mean_cr_prev_surv",
+        "nb2_mean_cr_prev_drain_rate",
+        "nb2_mean_name_dup_24h",
+        "nb2_mean_sym_dup_24h",
+        "nb2_mean_nm_prev_grad",
+        "nb2_mean_nm_prev_drain",
+        "nb2_mean_nm_prev_surv",
+        "nb2_mean_name_len",
+        "nb2_mean_sym_len",
+        "nb2_mean_uri_ipfs",
+        "nb2_mean_mayhem",
+        "nb2_mean_creator_ne_signer",
+        "nb2_mean_hour_utc",
+        "nb2_mean_n_trades",
+        "nb2_mean_n_buys",
+        "nb2_mean_n_sells",
+        "nb2_mean_n_wallets",
+        "nb2_mean_n_wallets_other",
+        "nb2_mean_buy_sol",
+        "nb2_mean_sell_sol",
+        "nb2_mean_cr_buy_sol",
+        "nb2_mean_cr_sell_sol",
+        "nb2_mean_cr_sold",
+        "nb2_mean_real_sol_now",
+        "nb2_mean_real_sol_max",
+        "nb2_mean_drained_now",
+        "nb2_mean_first_other_offset",
+        "nb2_mean_max_buy_sol",
+        "nb1_max_cr_prev_5d",
+        "nb1_max_cr_prev_24h",
+        "nb1_max_cr_prev_1h",
+        "nb1_max_cr_gap_s",
+        "nb1_max_cr_prev_grad",
+        "nb1_max_cr_prev_drain",
+        "nb1_max_cr_prev_surv",
+        "nb1_max_cr_prev_drain_rate",
+        "nb1_max_name_dup_24h",
+        "nb1_max_sym_dup_24h",
+        "nb1_max_nm_prev_grad",
+        "nb1_max_nm_prev_drain",
+        "nb1_max_nm_prev_surv",
+        "nb1_max_name_len",
+        "nb1_max_sym_len",
+        "nb1_max_uri_ipfs",
+        "nb1_max_mayhem",
+        "nb1_max_creator_ne_signer",
+        "nb1_max_hour_utc",
+        "nb1_max_n_trades",
+        "nb1_max_n_buys",
+        "nb1_max_n_sells",
+        "nb1_max_n_wallets",
+        "nb1_max_n_wallets_other",
+        "nb1_max_buy_sol",
+        "nb1_max_sell_sol",
+        "nb1_max_cr_buy_sol",
+        "nb1_max_cr_sell_sol",
+        "nb1_max_cr_sold",
+        "nb1_max_real_sol_now",
+        "nb1_max_real_sol_max",
+        "nb1_max_drained_now",
+        "nb1_max_first_other_offset",
+        "nb1_max_max_buy_sol",
+        "nb_indeg",
+        "nb_wdeg",
+        "nbl_good_w",
+        "nbl_bad_w",
+        "nbl_known_frac",
+        "nbl_good_rate",
+        "nbl_lp1",
+        "nbl_lp3"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.19731179559715303
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.21781983692982743
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.20278096456779773
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.49862787622702154,
+            0.0007680884660971508
+          ],
+          "mcc": [
+            0.45971386189985863,
+            0.0015512434551016882
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.46732140751175005,
+            0.00094071383838324
+          ],
+          "mcc": [
+            0.4126140828360973,
+            0.002194724921489769
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.2689388654630972,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.509602025646181,
+              "mcc": 0.4710778641847068
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.5001820872090913,
+              "mcc": 0.43574249590713543
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.49879089114780156,
+              "mcc": 0.45967756243389934
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.46601745110594955,
+              "mcc": 0.41214423338255174
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.2801797088228235,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.508661784014564,
+              "mcc": 0.4697703514540011
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.4980431486785176,
+              "mcc": 0.43878695817546376
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.49761630993014344,
+              "mcc": 0.46163162900143434
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.4677449408473028,
+              "mcc": 0.41550600913226443
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.23592193847155682,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5096515307238636,
+              "mcc": 0.4688175259662755
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.5008687820101358,
+              "mcc": 0.4321376855561251
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.49947642760311955,
+              "mcc": 0.4578323942642421
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.4682018305819979,
+              "mcc": 0.4101920059934755
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 60,
+      "features": [
+        "cr_prev_5d",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol",
+        "nb1_mean_cr_prev_5d",
+        "nb1_mean_cr_prev_24h",
+        "nb1_mean_cr_prev_1h",
+        "nb1_mean_cr_gap_s",
+        "nb1_mean_cr_prev_grad",
+        "nb1_mean_cr_prev_drain",
+        "nb1_mean_cr_prev_surv",
+        "nb1_mean_cr_prev_drain_rate",
+        "nb1_mean_name_dup_24h",
+        "nb1_mean_sym_dup_24h",
+        "nb1_mean_nm_prev_grad",
+        "nb1_mean_nm_prev_drain",
+        "nb1_mean_nm_prev_surv",
+        "nb1_mean_name_len",
+        "nb1_mean_sym_len",
+        "nb1_mean_uri_ipfs",
+        "nb1_mean_mayhem",
+        "nb1_mean_creator_ne_signer",
+        "nb1_mean_hour_utc",
+        "nb1_mean_n_trades",
+        "nb1_mean_n_buys",
+        "nb1_mean_n_sells",
+        "nb1_mean_n_wallets",
+        "nb1_mean_n_wallets_other",
+        "nb1_mean_buy_sol",
+        "nb1_mean_sell_sol",
+        "nb1_mean_cr_buy_sol",
+        "nb1_mean_cr_sell_sol",
+        "nb1_mean_cr_sold",
+        "nb1_mean_real_sol_now",
+        "nb1_mean_real_sol_max",
+        "nb1_mean_drained_now",
+        "nb1_mean_first_other_offset",
+        "nb1_mean_max_buy_sol",
+        "nb2_mean_cr_prev_5d",
+        "nb2_mean_cr_prev_24h",
+        "nb2_mean_cr_prev_1h",
+        "nb2_mean_cr_gap_s",
+        "nb2_mean_cr_prev_grad",
+        "nb2_mean_cr_prev_drain",
+        "nb2_mean_cr_prev_surv",
+        "nb2_mean_cr_prev_drain_rate",
+        "nb2_mean_name_dup_24h",
+        "nb2_mean_sym_dup_24h",
+        "nb2_mean_nm_prev_grad",
+        "nb2_mean_nm_prev_drain",
+        "nb2_mean_nm_prev_surv",
+        "nb2_mean_name_len",
+        "nb2_mean_sym_len",
+        "nb2_mean_uri_ipfs",
+        "nb2_mean_mayhem",
+        "nb2_mean_creator_ne_signer",
+        "nb2_mean_hour_utc",
+        "nb2_mean_n_trades",
+        "nb2_mean_n_buys",
+        "nb2_mean_n_sells",
+        "nb2_mean_n_wallets",
+        "nb2_mean_n_wallets_other",
+        "nb2_mean_buy_sol",
+        "nb2_mean_sell_sol",
+        "nb2_mean_cr_buy_sol",
+        "nb2_mean_cr_sell_sol",
+        "nb2_mean_cr_sold",
+        "nb2_mean_real_sol_now",
+        "nb2_mean_real_sol_max",
+        "nb2_mean_drained_now",
+        "nb2_mean_first_other_offset",
+        "nb2_mean_max_buy_sol",
+        "nb1_max_cr_prev_5d",
+        "nb1_max_cr_prev_24h",
+        "nb1_max_cr_prev_1h",
+        "nb1_max_cr_gap_s",
+        "nb1_max_cr_prev_grad",
+        "nb1_max_cr_prev_drain",
+        "nb1_max_cr_prev_surv",
+        "nb1_max_cr_prev_drain_rate",
+        "nb1_max_name_dup_24h",
+        "nb1_max_sym_dup_24h",
+        "nb1_max_nm_prev_grad",
+        "nb1_max_nm_prev_drain",
+        "nb1_max_nm_prev_surv",
+        "nb1_max_name_len",
+        "nb1_max_sym_len",
+        "nb1_max_uri_ipfs",
+        "nb1_max_mayhem",
+        "nb1_max_creator_ne_signer",
+        "nb1_max_hour_utc",
+        "nb1_max_n_trades",
+        "nb1_max_n_buys",
+        "nb1_max_n_sells",
+        "nb1_max_n_wallets",
+        "nb1_max_n_wallets_other",
+        "nb1_max_buy_sol",
+        "nb1_max_sell_sol",
+        "nb1_max_cr_buy_sol",
+        "nb1_max_cr_sell_sol",
+        "nb1_max_cr_sold",
+        "nb1_max_real_sol_now",
+        "nb1_max_real_sol_max",
+        "nb1_max_drained_now",
+        "nb1_max_first_other_offset",
+        "nb1_max_max_buy_sol",
+        "nb_indeg",
+        "nb_wdeg",
+        "nbl_good_w",
+        "nbl_bad_w",
+        "nbl_known_frac",
+        "nbl_good_rate",
+        "nbl_lp1",
+        "nbl_lp3"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.19731179559715303
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.21781983692982743
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.20278096456779773
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.5690486005218313,
+            0.0005181542885279565
+          ],
+          "mcc": [
+            0.5108916012528281,
+            0.002240699552700697
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.534412403274264,
+            0.0002689301651697506
+          ],
+          "mcc": [
+            0.46121045183914333,
+            0.003297591362731711
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.30392900095184466,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5729574438901288,
+              "mcc": 0.5179961757323044
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.5541407619202745,
+              "mcc": 0.4838106450621374
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.5697071289815017,
+              "mcc": 0.513945649853076
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.5347076849177451,
+              "mcc": 0.46478692856703974
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.27933632645686635,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.571986440305621,
+              "mcc": 0.5149018443445817
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.5540093390853398,
+              "mcc": 0.4804844008091072
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.5684409821992779,
+              "mcc": 0.5100964868438127
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.5344723478900538,
+              "mcc": 0.4620140803418485
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.25317233110763615,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5727806756940236,
+              "mcc": 0.5162789149638923
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.553895643608132,
+              "mcc": 0.48119894313403055
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.5689976903847145,
+              "mcc": 0.5086326670615956
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.5340571770149931,
+              "mcc": 0.4568303466085417
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 300,
+      "features": [
+        "cr_prev_5d",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol",
+        "nb1_mean_cr_prev_5d",
+        "nb1_mean_cr_prev_24h",
+        "nb1_mean_cr_prev_1h",
+        "nb1_mean_cr_gap_s",
+        "nb1_mean_cr_prev_grad",
+        "nb1_mean_cr_prev_drain",
+        "nb1_mean_cr_prev_surv",
+        "nb1_mean_cr_prev_drain_rate",
+        "nb1_mean_name_dup_24h",
+        "nb1_mean_sym_dup_24h",
+        "nb1_mean_nm_prev_grad",
+        "nb1_mean_nm_prev_drain",
+        "nb1_mean_nm_prev_surv",
+        "nb1_mean_name_len",
+        "nb1_mean_sym_len",
+        "nb1_mean_uri_ipfs",
+        "nb1_mean_mayhem",
+        "nb1_mean_creator_ne_signer",
+        "nb1_mean_hour_utc",
+        "nb1_mean_n_trades",
+        "nb1_mean_n_buys",
+        "nb1_mean_n_sells",
+        "nb1_mean_n_wallets",
+        "nb1_mean_n_wallets_other",
+        "nb1_mean_buy_sol",
+        "nb1_mean_sell_sol",
+        "nb1_mean_cr_buy_sol",
+        "nb1_mean_cr_sell_sol",
+        "nb1_mean_cr_sold",
+        "nb1_mean_real_sol_now",
+        "nb1_mean_real_sol_max",
+        "nb1_mean_drained_now",
+        "nb1_mean_first_other_offset",
+        "nb1_mean_max_buy_sol",
+        "nb2_mean_cr_prev_5d",
+        "nb2_mean_cr_prev_24h",
+        "nb2_mean_cr_prev_1h",
+        "nb2_mean_cr_gap_s",
+        "nb2_mean_cr_prev_grad",
+        "nb2_mean_cr_prev_drain",
+        "nb2_mean_cr_prev_surv",
+        "nb2_mean_cr_prev_drain_rate",
+        "nb2_mean_name_dup_24h",
+        "nb2_mean_sym_dup_24h",
+        "nb2_mean_nm_prev_grad",
+        "nb2_mean_nm_prev_drain",
+        "nb2_mean_nm_prev_surv",
+        "nb2_mean_name_len",
+        "nb2_mean_sym_len",
+        "nb2_mean_uri_ipfs",
+        "nb2_mean_mayhem",
+        "nb2_mean_creator_ne_signer",
+        "nb2_mean_hour_utc",
+        "nb2_mean_n_trades",
+        "nb2_mean_n_buys",
+        "nb2_mean_n_sells",
+        "nb2_mean_n_wallets",
+        "nb2_mean_n_wallets_other",
+        "nb2_mean_buy_sol",
+        "nb2_mean_sell_sol",
+        "nb2_mean_cr_buy_sol",
+        "nb2_mean_cr_sell_sol",
+        "nb2_mean_cr_sold",
+        "nb2_mean_real_sol_now",
+        "nb2_mean_real_sol_max",
+        "nb2_mean_drained_now",
+        "nb2_mean_first_other_offset",
+        "nb2_mean_max_buy_sol",
+        "nb1_max_cr_prev_5d",
+        "nb1_max_cr_prev_24h",
+        "nb1_max_cr_prev_1h",
+        "nb1_max_cr_gap_s",
+        "nb1_max_cr_prev_grad",
+        "nb1_max_cr_prev_drain",
+        "nb1_max_cr_prev_surv",
+        "nb1_max_cr_prev_drain_rate",
+        "nb1_max_name_dup_24h",
+        "nb1_max_sym_dup_24h",
+        "nb1_max_nm_prev_grad",
+        "nb1_max_nm_prev_drain",
+        "nb1_max_nm_prev_surv",
+        "nb1_max_name_len",
+        "nb1_max_sym_len",
+        "nb1_max_uri_ipfs",
+        "nb1_max_mayhem",
+        "nb1_max_creator_ne_signer",
+        "nb1_max_hour_utc",
+        "nb1_max_n_trades",
+        "nb1_max_n_buys",
+        "nb1_max_n_sells",
+        "nb1_max_n_wallets",
+        "nb1_max_n_wallets_other",
+        "nb1_max_buy_sol",
+        "nb1_max_sell_sol",
+        "nb1_max_cr_buy_sol",
+        "nb1_max_cr_sell_sol",
+        "nb1_max_cr_sold",
+        "nb1_max_real_sol_now",
+        "nb1_max_real_sol_max",
+        "nb1_max_drained_now",
+        "nb1_max_first_other_offset",
+        "nb1_max_max_buy_sol",
+        "nb_indeg",
+        "nb_wdeg",
+        "nbl_good_w",
+        "nbl_bad_w",
+        "nbl_known_frac",
+        "nbl_good_rate",
+        "nbl_lp1",
+        "nbl_lp3"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.19731179559715303
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.21781983692982743
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.20278096456779773
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.7387934775355939,
+            0.00023616181995483353
+          ],
+          "mcc": [
+            0.645939508690943,
+            0.005044370887928954
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.6923511593307724,
+            0.0013169149827998057
+          ],
+          "mcc": [
+            0.5840439205235006,
+            0.005444677180171208
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.35838317563658195,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.750685231118199,
+              "mcc": 0.6547394111530677
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.7118907601883643,
+              "mcc": 0.6020438862507547
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7385190729449382,
+              "mcc": 0.6496756035435796
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.6941028141432629,
+              "mcc": 0.5856368316611581
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.3724021774039418,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.7468080743133148,
+              "mcc": 0.651944629759784
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.7111716451579646,
+              "mcc": 0.6003907736846145
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7387658004863182,
+              "mcc": 0.6493345129384689
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.6909274481126719,
+              "mcc": 0.5897715541612248
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 0.0
+          },
+          "thr": 0.26872809169866435,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.7524420204863067,
+              "mcc": 0.6573363068793255
+            },
+            "cold_start": {
+              "n": 13304,
+              "n_pos": 1124,
+              "base_rate": 0.08448586891160553,
+              "pr_auc": 0.7115876919074711,
+              "mcc": 0.5964468568098581
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7390955591755253,
+              "mcc": 0.6388084095907804
+            },
+            "cold_start": {
+              "n": 36765,
+              "n_pos": 2722,
+              "base_rate": 0.07403780769753841,
+              "pr_auc": 0.6920232157363823,
+              "mcc": 0.5767233757481189
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
