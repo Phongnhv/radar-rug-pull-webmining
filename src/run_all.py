@@ -9,8 +9,11 @@ Các bước (mỗi bước chạy trong một tiến trình riêng để giải
   6. gbt_base  : GBT không đồ thị (cùng tập token với bản có đồ thị)
   7. gbt_k1    : GBT + lan điểm k=1
   8. gbt_k2    : GBT + lan điểm k=2
-  9. summary   : bảng kết quả experiments/summary_<tag>.md
- 10. push      : commit kết quả (experiments/) và đẩy lên GitHub
+  (audit, evaluate: kiểm tra dữ liệu; khoảng tin cậy bootstrap của mức tăng)
+  token_graph, xgb_graph, gnn_sage, gnn_bwgnn, evaluate_sota: baseline SOTA trên đồ thị
+     token–token không rò rỉ (GNN cần torch, có GPU thì nhanh hơn)
+  summary   : bảng kết quả experiments/summary_<tag>.md
+  push      : commit kết quả (experiments/) và đẩy lên GitHub
 
 Bước đã xong được đánh dấu trong data/run_state/. Chạy lại cùng lệnh để tiếp tục.
 
@@ -33,6 +36,9 @@ PRESETS = {"pilot": PILOT, "full": {"data_start": "2026-08-10", "splits": SPLITS
 STATE = DATA / "run_state"
 
 
+SOTA = ["xgb_graph", "gnn_sage", "gnn_bwgnn"]
+
+
 def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]]:
     cfg = PRESETS[preset]
     sp = cfg["splits"]
@@ -52,6 +58,14 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("gbt_k1", py + ["src.models.gbt", "--graph", "1", *s]),
         ("gbt_k2", py + ["src.models.gbt", "--graph", "2", *s]),
         ("evaluate", py + ["src.evaluate", "--tag", tag]),
+        # Baseline SOTA (đồ thị token–token không rò rỉ)
+        ("token_graph", py + ["src.graph.token_graph"]),
+        ("xgb_graph", py + ["src.models.xgb_graph", *s]),
+        ("gnn_sage", py + ["src.models.gnn", "--model", "sage", *s]),
+        ("gnn_bwgnn", py + ["src.models.gnn", "--model", "bwgnn", *s]),
+        ("evaluate_sota", py + ["src.evaluate", "--tag", tag, "--suffix", "_sota", "--B", "300", "--pairs",
+                                *[f"{m}:gbt_baseline" for m in SOTA],
+                                *[f"gbt_graph_k1:{m}" for m in SOTA]]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -72,8 +86,9 @@ def push(tag: str) -> None:
 
 def write_summary(tag: str) -> None:
     rows, splits = [], SPLITS
-    for name, label in [("gbt_baseline", "GBT (không đồ thị)"), ("gbt_graph_k1", "GBT + lan điểm k=1"),
-                        ("gbt_graph_k2", "GBT + lan điểm k=2")]:
+    for name, label in [("gbt_baseline", "GBT (không đồ thị)"), ("gbt_graph_k1", "GBT + lan điểm k=1 (bài)"),
+                        ("gbt_graph_k2", "GBT + lan điểm k=2 (bài)"), ("xgb_graph", "XGB-Graph"),
+                        ("gnn_sage", "GraphSAGE"), ("gnn_bwgnn", "BWGNN")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue

@@ -56,21 +56,22 @@ def paired_bootstrap(y, s_base, s_new, block, B: int, rng) -> dict:
             "B": int(len(deltas))}
 
 
-def evaluate(tag: str, ks: list[int], B: int, checkpoints: list[int]) -> None:
+def evaluate(tag: str, pairs: list[tuple[str, str]], B: int, checkpoints: list[int], suffix: str = "") -> None:
     rng = np.random.default_rng(0)
     tok = pd.read_parquet(PROC / "tokens.parquet",
                           columns=["mint", "n_trades_24h", "grad_24h", "creator_buy_share_pre_grad"])
     tok["self_grad"] = tok.grad_24h & (tok.creator_buy_share_pre_grad.fillna(0) >= SELF_GRAD_SHARE)
     res, lines = {}, [f"# Đánh giá kỹ ({tag})", "",
-                      f"Bootstrap ghép cặp theo khối 1 giờ, B = {B}. Δ = PR-AUC(có đồ thị) − PR-AUC(baseline), "
+                      f"Bootstrap ghép cặp theo khối 1 giờ, B = {B}. Δ = PR-AUC(mô hình) − PR-AUC(mô hình so sánh), "
                       "điểm = trung bình các seed. p(Δ≤0) = tỉ lệ mẫu bootstrap có Δ ≤ 0.", ""]
-    for k in ks:
-        lines += [f"## GBT + lan điểm k={k} so với GBT", "",
-                  "| Mốc | Tập con | n | tỉ lệ dương | PR-AUC base | PR-AUC +đồ thị | Δ | KTC 95% | p(Δ≤0) |",
+    for new_name, base_name in pairs:
+        k = f"{new_name}~{base_name}"
+        lines += [f"## {new_name} so với {base_name}", "",
+                  "| Mốc | Tập con | n | tỉ lệ dương | PR-AUC so sánh | PR-AUC mô hình | Δ | KTC 95% | p(Δ≤0) |",
                   "|---|---|---|---|---|---|---|---|---|"]
         per_day = []
         for t in checkpoints:
-            base, new = load("gbt_baseline", tag, t), load(f"gbt_graph_k{k}", tag, t)
+            base, new = load(base_name, tag, t), load(new_name, tag, t)
             if base is None or new is None:
                 continue
             df = base.merge(new[["mint", "score"]], on="mint", suffixes=("_base", "_new"))
@@ -89,7 +90,7 @@ def evaluate(tag: str, ks: list[int], B: int, checkpoints: list[int]) -> None:
                                       d.block.to_numpy(), B, rng)
                 row = {"n": len(d), "pos_rate": float(y.mean()), "ap_base": ap(y, d.score_base.to_numpy()),
                        "ap_new": ap(y, d.score_new.to_numpy()), **bs}
-                res[f"k{k}|{t}|{name}"] = row
+                res[f"{k}|{t}|{name}"] = row
                 lines.append(f"| {t} s | {name} | {row['n']:,} | {row['pos_rate']:.3f} | {row['ap_base']:.3f} | "
                              f"{row['ap_new']:.3f} | {row['delta']:+.4f} | [{row['ci_low']:+.4f}, {row['ci_high']:+.4f}] | "
                              f"{row['p_le_0']:.3f} |")
@@ -97,13 +98,14 @@ def evaluate(tag: str, ks: list[int], B: int, checkpoints: list[int]) -> None:
             for day, d in df.groupby("day"):
                 y = d.label.to_numpy()
                 per_day.append((t, day, len(d), ap(y, d.score_base.to_numpy()), ap(y, d.score_new.to_numpy())))
-        lines += ["", f"PR-AUC theo ngày test (k={k}):", "", "| Mốc | Ngày | n | base | +đồ thị | Δ |",
+        lines += ["", f"PR-AUC theo ngày test ({new_name} so với {base_name}):", "",
+                  "| Mốc | Ngày | n | so sánh | mô hình | Δ |",
                   "|---|---|---|---|---|---|"]
         for t, day, n, a0, a1 in per_day:
             lines.append(f"| {t} s | {day} | {n:,} | {a0:.3f} | {a1:.3f} | {a1 - a0:+.4f} |")
         lines.append("")
-    (EXPERIMENTS / f"eval_{tag}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
-    out = EXPERIMENTS / f"eval_{tag}.md"
+    (EXPERIMENTS / f"eval_{tag}{suffix}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
+    out = EXPERIMENTS / f"eval_{tag}{suffix}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(out.read_text(encoding="utf-8"))
 
@@ -111,11 +113,14 @@ def evaluate(tag: str, ks: list[int], B: int, checkpoints: list[int]) -> None:
 def main() -> None:
     ap_ = argparse.ArgumentParser()
     ap_.add_argument("--tag", default="pilot")
-    ap_.add_argument("--k", type=int, nargs="+", default=[1, 2])
+    ap_.add_argument("--pairs", nargs="+", default=["gbt_graph_k1:gbt_baseline", "gbt_graph_k2:gbt_baseline"],
+                     help="các cặp mô hình:mô hình_so_sánh (tên file trong experiments/preds/)")
+    ap_.add_argument("--suffix", default="", help="hậu tố tên file kết quả, vd _sota")
     ap_.add_argument("--B", type=int, default=500)
     ap_.add_argument("--checkpoints", type=int, nargs="+", default=CHECKPOINTS)
     a = ap_.parse_args()
-    evaluate(a.tag, a.k, a.B, a.checkpoints)
+    pairs = [tuple(p.split(":")) for p in a.pairs]
+    evaluate(a.tag, pairs, a.B, a.checkpoints, a.suffix)
 
 
 if __name__ == "__main__":

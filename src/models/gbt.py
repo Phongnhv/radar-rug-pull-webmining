@@ -63,8 +63,14 @@ def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = 
     if k_rows:
         g = pd.read_parquet(PROC / f"graph_feats_{t}s_k{k_rows}.parquet")
         df = df.merge(g if graph_k else g[["mint"]], on="mint", how="inner")
+    return fit_report(df, t, splits, seeds, preds_name)
+
+
+def fit_report(df: pd.DataFrame, t: int, splits: dict, seeds=(0, 1, 2), preds_name: str | None = None,
+               drop_cols=()) -> dict:
+    """Chọn tham số trên val, chạy các seed, báo cáo test; dùng chung cho GBT và XGB-Graph."""
     parts = split(df, splits)
-    cols = feature_cols(df)
+    cols = feature_cols(df, drop_cols)
     runs, params = [], None
     for seed in seeds:
         ap_val, params, m = fit_select(parts["train"], parts["val"], cols, seed, params)
