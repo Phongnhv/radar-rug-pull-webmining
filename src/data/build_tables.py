@@ -56,13 +56,22 @@ def _is_rate_limit(err: Exception) -> bool:
     return "429" in m or "rate limit" in m or "too many requests" in m
 
 
+def _is_transient(err: Exception) -> bool:
+    """Lỗi mạng/HTTP tạm thời. Tùy phiên bản DuckDB, lỗi 429 có thể là HTTPException, IOException,
+    hoặc SerializationException bọc JSON {"exception_type":"HTTP",...}, nên xét theo nội dung."""
+    if isinstance(err, (duckdb.HTTPException, duckdb.IOException)):
+        return True
+    m = str(err).lower()
+    return _is_rate_limit(err) or "http" in m or "timeout" in m or "connection" in m
+
+
 def with_retry(fn, what: str):
     """Chạy fn; nếu HF giới hạn tốc độ (429) hoặc lỗi mạng tạm thời thì nghỉ rồi thử lại."""
     for attempt in range(1, MAX_TRIES + 1):
         try:
             return fn()
-        except (duckdb.HTTPException, duckdb.IOException) as err:
-            if attempt == MAX_TRIES:
+        except duckdb.Error as err:
+            if attempt == MAX_TRIES or not _is_transient(err):
                 raise
             wait = min(60 * 2 ** (attempt - 1), 900) if _is_rate_limit(err) else 15 * attempt
             kind = "HF giới hạn tốc độ" if _is_rate_limit(err) else "lỗi mạng"
