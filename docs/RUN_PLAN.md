@@ -1,0 +1,72 @@
+# Kế hoạch chạy 13/12 → 17/12
+
+Phạm vi người dùng chốt ngày 13/12: **F1, F2a, F2b**, rồi **toàn bộ nhóm E (E1–E9)**, sau đó **cải tiến nhóm A**. F4 chưa chạy. B, C, Z để sau.
+
+## Hai máy
+
+| Máy | Phần cứng | Giao việc |
+|---|---|---|
+| Acer (ChatAcer) | GTX 1650 4 GB, RAM thấp, DuckDB 4 GB / 4 luồng | Việc CPU tuần tự: nhóm E, F1, F2a, nhóm A |
+| Lenovo (phiên này) | i9-13900HX 32 luồng, RAM 16 GB, RTX 4060 8 GB | Việc GPU: F2b. Sau đó chia lưới A3 với Acer |
+
+**Cài đặt trên Lenovo không đụng ổ C:**
+- venv ở `D:\envs\webmining` (Python 3.12 có sẵn chỉ dùng để tạo venv).
+- `PIP_CACHE_DIR=D:\pip-cache`, `TMP`/`TEMP` của job trỏ về `D:\tmp-wm`.
+- torch cu126, duckdb 2.0.1 (giống Acer), sklearn, pandas, pyarrow.
+- **Không chạy hết công suất** (người dùng yêu cầu giữ máy mới): `scripts/run_lenovo.ps1` đặt DuckDB 20/32 luồng, RAM 10 GB, `OMP_NUM_THREADS=16`; GPU dùng bình thường nhưng người dùng để chế độ Balanced trong Lenovo Vantage. Máy đang rảnh nên Lenovo nhận F2b và một nửa lưới A3.
+- Lệnh trades đã lọc của pilot đã có ở ổ E (78 file), nhưng `features_*` là bản cũ (còn `cr_prev_all`). Lenovo dựng lại `labels features audit graph_k1 gbt_base gbt_k1 token_graph` (kiêm kiểm tra tái lập): `git diff experiments/audit_pilot_v2.md experiments/gbt_*_pilot_v2.json` phải không đổi số.
+
+## Các đợt chạy
+
+Mỗi đợt là **một lệnh `run_all` với danh sách bước**, chạy nền. Claude chỉ thức dậy khi cả đợt xong hoặc lỗi, không thức giữa các bước.
+
+| Đợt | Máy | Bước | Ước tính | Hẹn giờ dự phòng |
+|---|---|---|---|---|
+| 0 | Acer | F3 (đang chạy) | ~20 phút | đã đặt |
+| 1 | Acer | `explore` (E1–E9) | ~1 giờ | 90 phút |
+| 2 | Acer | `f1_labelprop`, `f2a_cs`, `f2b_xgb`, `evaluate_fair` | ~45 phút | 70 phút |
+| 2' | Lenovo | `setup_lenovo.ps1` (~15 phút); dựng lại dữ liệu (~30 phút); `f2b_sage`, `f2b_bwgnn`, `evaluate_f2b_gnn` (~40 phút); push chỉ file của mình (`--push-paths`) | ~1,5 giờ | 2 giờ |
+| — | Lenovo (Claude) | Đọc kết quả E và F, viết code nhóm A | 3–5 giờ viết code | — |
+| 3 | Acer | `graph_k1_v3` (A1 phân vai, A2 trọng số, A4 bundle, sửa mốc 0 giây), `gbt_k1_v3`, A5, `evaluate` | ~1 giờ | 90 phút |
+| 4 | Acer + Lenovo | A3: lưới α × ngưỡng hub × cửa sổ (16 cấu hình), chia đôi hai máy, chọn trên val | ~1 giờ mỗi máy | 2 giờ |
+| 5 | Acer | Chạy lại cấu hình tốt nhất 3 seed, `evaluate`, `summary`, `push` | ~30 phút | 45 phút |
+
+Đợt 1, 2 và 2' chạy song song. Đợt 3 chờ kết quả E2 (bundle), E3 (sniper), E4 (nhóm lặp lại), vì các con số đó quyết định giữ hay bỏ A4, A1, A5.
+
+## Cách chạy để không phí token
+
+1. **Khởi chạy:** job chạy bằng Bash `run_in_background`. Khi tiến trình thoát, harness tự gọi Claude dậy. Không gọi tool kiểm tra định kỳ, không `sleep`.
+2. **Hẹn giờ dự phòng:** một lần duy nhất, bằng 1,5 lần thời gian ước tính (tối thiểu 20 phút), phòng khi job treo mà không thoát. Thức dậy mà job vẫn chạy và log còn tăng thì hẹn thêm một lần, mỗi lần đọc tối đa 20 dòng cuối log.
+3. **Log:** mỗi bước in một dòng `[STEP] tên  bắt đầu/xong  thời gian  RAM`. Đọc log chỉ bằng `tail -n 20`, không đọc cả file.
+4. **Khi job xong**, máy chạy tự làm theo thứ tự:
+   1. Tự kiểm tra (mục dưới). Lỗi code nhỏ (sai tên cột, lỗi API DuckDB 2.x, hết RAM) thì tự sửa, commit, chạy lại bước đó. Tối đa 2 lần, quá thì dừng và báo.
+   2. Commit kết quả (`experiments/*.md|json`, không đẩy `preds/`), push.
+   3. Nhắn phiên Lenovo **một tin**: tên đợt, commit, 3–5 dòng số liệu chính, các điểm bất thường. Rồi tự khởi chạy đợt kế tiếp đã có trong bảng, nếu code của đợt đó đã có trên GitHub.
+
+## Tự kiểm tra sau mỗi đợt
+
+| Kiểm tra | Điều kiện đạt |
+|---|---|
+| Số token mỗi tập | Giống audit pilot_v2 (514.079 tổng; test 24–27/8) |
+| PR-AUC | Nằm trong [tỉ lệ dương, 1]; baseline GBT không đổi so với `eval_pilot_v2` (±0,001) |
+| F3 | `k1_shuf − baseline` có KTC chứa 0 hoặc rất nhỏ; `k1 − k1_shuf` dương |
+| F1, F2a | Chỉ dùng nhãn có `outcome_ts < h` (in số hạt giống mỗi giờ để chứng minh) |
+| F2b | Nhãn láng giềng làm đầu vào bị che theo thời gian giống lan điểm; token đích không bao giờ thấy nhãn của chính nó |
+| Nhóm E | Mỗi câu hỏi có bảng số và một dòng kết luận; đối chiếu ROADMAP, ghi rõ giả thuyết A nào được ủng hộ hay bác bỏ |
+| Tài liệu | `PLAN.md`, `ROADMAP.md`, `summary_*.md` khớp với số mới. Sai thì sửa luôn trong cùng commit |
+
+## Code cần viết (Lenovo, theo thứ tự)
+
+1. `src/explore.py`: E1–E9, ghi `experiments/explore_pilot_v2.md`. E1 đọc metadata HF từ xa.
+2. `src/models/label_prop.py` (F1) và `src/models/correct_smooth.py` (F2a): trên đồ thị token–token đã có, chỉ dùng nhãn đã biết trước h.
+3. `src/models/gnn.py --label-trick` (F2b): thêm hai kênh đầu vào là nhãn láng giềng đã biết và cờ "đã biết".
+4. Bước mới trong `run_all.py`: `explore`, `f1_labelprop`, `f2a_cs`, `f2b_sage`, `f2b_bwgnn`, `evaluate_fair`.
+5. `scripts/run_lenovo.ps1`: dùng venv ở D:, đặt TMP và pip cache ở D:.
+6. Sau đợt 1–2: code nhóm A, rồi lưới A3.
+
+## Mốc
+
+- 13/12 tối: đợt 1, 2, 2' xong.
+- 14/12: viết xong nhóm A, chạy đợt 3.
+- 15/12 sáng: đợt 4 qua đêm 14→15. Báo cáo tiến độ nộp 15/12 dùng số F1–F3 và nhóm E.
+- 16/12: trình bày tiến độ. Đợt 5 xong trước buổi trình bày nếu kịp.

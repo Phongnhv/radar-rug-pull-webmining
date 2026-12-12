@@ -5,7 +5,8 @@ trên GPU nếu có (GTX 1650 4 GB là đủ), không thì CPU.
 - GraphSAGE (Hamilton 2017): h' = ReLU(W_self h + W_nb · mean_{j->i} h_j), 2 lớp.
 - BWGNN (Tang 2022): bộ lọc wavelet Beta bậc d=2 trên L = I − P (P = ma trận kề vào, chuẩn hóa hàng).
   Bản gốc dùng Laplacian đối xứng; ở đây dùng bản có hướng để không lấy thông tin từ token tạo sau.
-Cả hai chỉ dùng đặc trưng (không dùng nhãn) của láng giềng. Loss BCE có trọng số lớp dương;
+Mặc định cả hai chỉ dùng đặc trưng (không dùng nhãn) của láng giềng; --label-feats (F2b) thêm nhãn
+láng giềng đã biết theo thời gian làm đầu vào (src/models/label_feats.py). Loss BCE có trọng số lớp dương;
 dừng sớm theo PR-AUC trên val; ngưỡng MCC chọn trên val như GBT.
 
 Ví dụ:
@@ -26,6 +27,7 @@ from sklearn.metrics import average_precision_score
 from src.config import CHECKPOINTS, EXPERIMENTS, SPLITS
 from src.eval import best_threshold, report
 from src.models.graph_common import load_nodes, transform
+from src.models.label_feats import label_features, train_prior
 
 HIDDEN, DROPOUT, LR, WD = 64, 0.2, 0.01, 5e-4
 MAX_EPOCHS, EVAL_EVERY, PATIENCE = 400, 5, 60
@@ -119,10 +121,16 @@ def train_one(model_name, X, P, y, parts, seed, device):
     return score, best, ep
 
 
-def run_checkpoint(model_name, t, splits, seeds, preds_name, device) -> dict:
+def run_checkpoint(model_name, t, splits, seeds, preds_name, device, use_labels=False) -> dict:
     t0 = time.time()
     df, cols, P_sp, A, parts = load_nodes(t, splits)
-    X_np = transform(df[cols].to_numpy(dtype=np.float64, na_value=np.nan), parts["train"])
+    X_raw = df[cols].to_numpy(dtype=np.float64, na_value=np.nan)
+    if use_labels:
+        # F2b (label trick): thêm nhãn láng giềng đã biết trước đầu giờ tạo làm đầu vào
+        L = label_features(A, df.mint.to_numpy(), train_prior(df, parts))
+        X_raw = np.hstack([X_raw, L.to_numpy(dtype=np.float64)])
+        cols = cols + list(L.columns)
+    X_np = transform(X_raw, parts["train"])
     X = torch.tensor(X_np, device=device)
     P = to_torch_sparse(P_sp, device)
     y = df.label.fillna(0).astype(int).to_numpy()
@@ -167,13 +175,16 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--tag", default="main")
     ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--label-feats", action="store_true",
+                    help="F2b: thêm nhãn láng giềng đã biết làm đầu vào (label trick); tên kết quả thêm _lbl")
     a = ap.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() and not a.cpu else "cpu")
     print(f"thiết bị: {device}" + (f" ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else ""),
           flush=True)
     splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
-    name = f"gnn_{a.model}"
-    results = [run_checkpoint(a.model, t, splits, a.seeds, f"{name}_{a.tag}", device) for t in a.checkpoints]
+    name = f"gnn_{a.model}" + ("_lbl" if a.label_feats else "")
+    results = [run_checkpoint(a.model, t, splits, a.seeds, f"{name}_{a.tag}", device, a.label_feats)
+               for t in a.checkpoints]
     out = EXPERIMENTS / f"{name}_{a.tag}.json"
     out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
     print(f"-> {out}")

@@ -12,6 +12,9 @@ Các bước (mỗi bước chạy trong một tiến trình riêng để giải
   (audit, evaluate: kiểm tra dữ liệu; khoảng tin cậy bootstrap của mức tăng)
   token_graph, xgb_graph, gnn_sage, gnn_bwgnn, evaluate_sota: baseline SOTA trên đồ thị
      token–token không rò rỉ (GNN cần torch, có GPU thì nhanh hơn)
+  explore   : khám phá dữ liệu E1–E9 (experiments/explore_<tag>.md)
+  f1_labelprop, f2a_cs, f2b_xgb, evaluate_fair: baseline biết dùng nhãn láng giềng (CPU)
+  f2b_sage, f2b_bwgnn, evaluate_f2b_gnn: GNN có nhãn láng giềng làm đầu vào (GPU)
   summary   : bảng kết quả experiments/summary_<tag>.md
   push      : commit kết quả (experiments/) và đẩy lên GitHub
 
@@ -37,6 +40,8 @@ STATE = DATA / "run_state"
 
 
 SOTA = ["xgb_graph", "gnn_sage", "gnn_bwgnn"]
+FAIR_CPU = ["label_prop", "correct_smooth", "xgb_graph_lbl"]
+FAIR_GPU = ["gnn_sage_lbl", "gnn_bwgnn_lbl"]
 
 
 def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]]:
@@ -71,16 +76,35 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("f3_gbt", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_shuf", *s]),
         ("f3_eval", py + ["src.evaluate", "--tag", tag, "--suffix", "_f3", "--pairs",
                           "gbt_graph_k1_shuf:gbt_baseline", "gbt_graph_k1:gbt_graph_k1_shuf"]),
+        # Khám phá dữ liệu và baseline biết dùng nhãn láng giềng (F1, F2a, F2b)
+        ("explore", py + ["src.explore", "--tag", tag]),
+        ("f1_labelprop", py + ["src.models.label_prop", *s]),
+        ("f2a_cs", py + ["src.models.correct_smooth", *s]),
+        ("f2b_xgb", py + ["src.models.xgb_graph", "--label-feats", *s]),
+        ("evaluate_fair", py + ["src.evaluate", "--tag", tag, "--suffix", "_fair", "--B", "300", "--pairs",
+                                *[f"gbt_graph_k1:{m}" for m in FAIR_CPU],
+                                "correct_smooth:gbt_baseline", "xgb_graph_lbl:xgb_graph"]),
+        ("f2b_sage", py + ["src.models.gnn", "--model", "sage", "--label-feats", *s]),
+        ("f2b_bwgnn", py + ["src.models.gnn", "--model", "bwgnn", "--label-feats", *s]),
+        ("evaluate_f2b_gnn", py + ["src.evaluate", "--tag", tag, "--suffix", "_f2b_gnn", "--B", "300", "--pairs",
+                                   *[f"gbt_graph_k1:{m}" for m in FAIR_GPU],
+                                   "gnn_sage_lbl:gnn_sage", "gnn_bwgnn_lbl:gnn_bwgnn"]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
 
 
-def push(tag: str) -> None:
+def push(tag: str, paths: list[str] | None = None) -> None:
+    """paths: chỉ commit các đường dẫn/glob này (máy phụ chỉ đẩy kết quả của mình); mặc định experiments/."""
     def git(*a):
         return subprocess.run(["git", "-C", str(ROOT), *a], check=True)
     git("pull", "--rebase", "--autostash")
-    git("add", "experiments")
+    if paths:
+        for pat in paths:
+            for f in sorted(ROOT.glob(pat)):
+                git("add", str(f.relative_to(ROOT)))
+    else:
+        git("add", "experiments")
     if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode == 0:
         print("không có kết quả mới để commit")
         return
@@ -94,7 +118,11 @@ def write_summary(tag: str) -> None:
     for name, label in [("gbt_baseline", "GBT (không đồ thị)"), ("gbt_graph_k1", "GBT + lan điểm k=1 (bài)"),
                         ("gbt_graph_k2", "GBT + lan điểm k=2 (bài)"), ("xgb_graph", "XGB-Graph"),
                         ("gnn_sage", "GraphSAGE"), ("gnn_bwgnn", "BWGNN"),
-                        ("gbt_graph_k1_shuf", "Kiểm tra rò rỉ: lan điểm k=1 với kết cục xáo trộn")]:
+                        ("gbt_graph_k1_shuf", "Kiểm tra rò rỉ: lan điểm k=1 với kết cục xáo trộn"),
+                        ("label_prop", "F1: label propagation"), ("correct_smooth", "F2a: Correct & Smooth trên GBT"),
+                        ("xgb_graph_lbl", "F2b: XGB-Graph + nhãn láng giềng"),
+                        ("gnn_sage_lbl", "F2b: GraphSAGE + nhãn láng giềng"),
+                        ("gnn_bwgnn_lbl", "F2b: BWGNN + nhãn láng giềng")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue
@@ -128,6 +156,7 @@ def main() -> None:
     ap.add_argument("--from", dest="start_from", help="chạy lại từ bước này (bỏ dấu đã xong của các bước sau)")
     ap.add_argument("--only", nargs="+", help="chỉ chạy các bước này")
     ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--push-paths", nargs="+", help="bước push chỉ commit các glob này (vd trên Lenovo)")
     ap.add_argument("--write-summary", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
     a.tag = a.tag or a.preset
@@ -155,7 +184,7 @@ def main() -> None:
         for attempt in range(1, a.retries + 1):
             try:
                 if name == "push":
-                    push(a.tag)
+                    push(a.tag, a.push_paths)
                 else:
                     subprocess.run(cmd, cwd=ROOT, check=True)
                 break
