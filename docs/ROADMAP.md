@@ -60,7 +60,7 @@ Cập nhật 12/12. Bổ sung cho [PLAN.md](../PLAN.md), mục 4 (lịch) và m�
 | A1 | Phân vai cạnh: ví tạo / sniper (cùng slot với lúc tạo) / mua sớm / bán sớm; mỗi vai một điểm | Người trong cuộc mang tín hiệu mạnh hơn người mua thường | 30 s, 60 s |
 | A2 | Trọng số cạnh theo SOL và độ sớm; suy giảm theo thời gian cho kết cục cũ | Ví lớn và mua sớm quan trọng hơn; chiêu lừa thay đổi theo thời gian | mọi mốc |
 | A3 | Chọn alpha, ngưỡng hub, cửa sổ, hệ số suy giảm trên val | Tham số đặt tay chưa tối ưu | mọi mốc |
-| A4 | Đặc trưng bundle: số ví mua trong cùng slot hoặc cùng giao dịch lúc tạo | Bundle là dấu hiệu tự bơm | 0 s, 30 s |
+| A4 | Đặc trưng bundle: số ví mua trong cùng slot hoặc cùng giao dịch lúc tạo | Bundle là dấu hiệu tự bơm. *E2 (13/12): ngược lại, bundle đi kèm tỉ lệ sống sót cao hơn (2,3% → 19,6%); vẫn là đặc trưng mạnh, giữ A4 nhưng không giả định chiều* | 0 s, 30 s |
 | A5 | Đặc trưng nhóm người mua: tỉ lệ ví có lịch sử xấu, số ví rug quen mặt, độ trùng người mua với các token trước của cùng ví tạo | Nhóm lừa đảo quay lại cùng nhau | 30 s, 60 s |
 
 ### B. Dữ liệu mới (quyết định 17/12)

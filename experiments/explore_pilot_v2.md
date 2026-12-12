@@ -32,6 +32,8 @@ Ví tạo của các token tạo trong khoảng của file có xuất hiện tro
 |---|---|---|
 | 16,435 | 0.09589 | 0.09638 |
 
+Kết luận: HF có bảng chuyển SOL (from_wallet, to_wallet, amount), nên B1 khả thi. Nhưng bảng chỉ có từ 15/08 (thiếu 10–14/08 của cửa sổ lịch sử pilot), và trong một file 12 giờ chỉ ~9,6% ví tạo có nhận hoặc gửi SOL. Cần đọc nhiều file trước lúc tạo token mới biết độ phủ thật trước khi quyết định B1.
+
 *(E1: 5 giây)*
 
 ## E2. Bundle: ví khác ví tạo mua ngay trong slot tạo token
@@ -59,26 +61,27 @@ Theo việc ví tạo có tự mua trong slot tạo (dev buy):
 | 0 | 74,616 | 0.0081 | 0.1495 |
 | 1 | 433,594 | 0.0502 | 0.7853 |
 
+Kết luận: bundle phổ biến (37% token có ≥1 ví khác mua trong slot tạo), nhưng gắn với tỉ lệ sống sót CAO hơn (2,3% khi không có → 19,6% khi ≥8 ví), không thấp hơn. Giả thuyết A4 "bundle là dấu hiệu tự bơm → rug" bị BÁC BỎ theo chiều đó, nhưng bundle vẫn là đặc trưng mạnh nên vẫn nên thêm A4. Token không có dev buy gần như chắc chết (sống 0,8%).
+
 *(E2: 2 giây)*
 
 ## E3. Sniper (mua trong 2 giây đầu) có lịch sử xấu
 Lịch sử của ví = các token ví đó từng snipe trong 5 ngày trước, chỉ tính token tạo trước ít nhất 1 giờ (kết cục rút cạn trong giờ đầu đã biết).
-**E3 LỖI:**
-```
-Traceback (most recent call last):
-  File "C:\WorkPlace\radar-rug-pull-webmining\src\explore.py", line 367, in main
-    fns[s](con, lo, hi)
-  File "C:\WorkPlace\radar-rug-pull-webmining\src\explore.py", line 149, in e3
-    con.execute(f"""CREATE TEMP TABLE sn AS
-_duckdb.BinderException: Binder Error: Table "t" does not have a column named "is_new_creator"
+| nhom | n | song_sot | song_sot_vi_moi |
+|---|---|---|---|
+| 0 sniper | 222,127 | 0.011 | 0.023 |
+| sniper chưa có lịch sử | 9,568 | 0.0292 | 0.0481 |
+| max tỉ lệ xấu < 0,5 | 3,205 | 0.1017 | 0.1378 |
+| 0,5–0,9 | 163,779 | 0.0891 | 0.1031 |
+| >= 0,9 | 109,531 | 0.0433 | 0.0982 |
 
-Candidate bindings: : "creator"
+| corr_mean_bad_label | tb_sniper | co_sniper_ls |
+|---|---|---|
+| -0.2304 | 3.18 | 0.5441 |
 
-LINE 2: ... WITH tka AS (SELECT t.mint, t.creator, t.created_ts, t.label, t.is_new_creator,
-                                                                          ^^^^^^^^^^^^^^^^
+Kết luận: 54% token có sniper với lịch sử ≥3 token. Trong số đó, tỉ lệ sống sót giảm khi lịch sử sniper xấu hơn (0,10 → 0,089 → 0,043; tương quan mean_bad–nhãn −0,23). Như vậy ỦNG HỘ A1: tách vai sniper và dùng lịch sử xấu của sniper. Riêng token không có sniper sống rất thấp (1,1%), nên "có sniper" tự nó là tín hiệu tích cực.
 
-```
-*(E3: 0 giây)*
+*(E3: 3 giây)*
 
 ## E4. Nhóm người mua sớm lặp lại giữa các token
 5 người mua đầu tiên (khác ví tạo, trong 60 giây), bỏ ví xuất hiện ở > 200 token. Token đích: tập test; token trước: tạo trong 24 giờ trước đó. Bảng mô tả, có dùng nhãn token trước.
@@ -95,6 +98,8 @@ Cặp token chung ≥ 2 người mua sớm: kết cục token sau theo kết c�
 |---|---|---|
 | 0 | 431,926 | 0.0641 |
 | 1 | 38,112 | 0.1592 |
+
+Kết luận: người mua sớm lặp lại nhiều (≥4 ví chung với một token trong 24 giờ trước) đi kèm tỉ lệ sống sót 12,5%, so với 2,3% khi không có ví chung. Với các cặp chung ≥2 người mua sớm, nếu token trước sống thì token sau sống 15,9%, so với 6,4% nếu token trước chết. ỦNG HỘ A5 (nhóm người mua quay lại cùng nhau, và kết cục lan theo nhóm).
 
 *(E4: 3 giây)*
 
@@ -120,6 +125,8 @@ Cặp token chung ≥ 2 người mua sớm: kết cục token sau theo kết c�
 | 1 | 0 | 1,481 | 0.0885 |
 | 1 | 1 | 68,368 | 0.0433 |
 
+Kết luận: ký hiệu hoặc tên trùng nhiều trong 24 giờ thì tỉ lệ sống sót giảm rõ (ký hiệu: 6,7% → 2,5%; tên: 6,6% → 2,3%). Token trùng tên với một token trước đã lên sàn mà không bị rút sống 8,9%. ỦNG HỘ C1 (nhúng tên), và đặc trưng trùng tên hiện có đã mang tín hiệu.
+
 *(E5: 0 giây)*
 
 ## E6. Trôi theo ngày
@@ -140,6 +147,8 @@ Cặp token chung ≥ 2 người mua sớm: kết cục token sau theo kết c�
 | 27/08 | 52,696 | 0.0397 | 0.0181 | 0.7216 | 0.1907 | 0.0923 | 13 |
 
 PR-AUC theo ngày test của từng mô hình: xem experiments/eval_<tag>*.md.
+Kết luận: tỉ lệ sống sót dao động 3,7–5,3% theo ngày, không có xu hướng rõ. Tỉ lệ ví tạo mới 17–24%, token 0 lệnh 9–16%. Trôi theo ngày ở mức nhẹ, nên A2 (suy giảm theo thời gian) chỉ được ủng hộ yếu. Chưa có độ quan trọng đặc trưng theo cửa sổ (E6 chưa làm phần này).
+
 *(E6: 0 giây)*
 
 ## E8. Thống kê đồ thị
@@ -163,6 +172,8 @@ Lưu ý: lan điểm bỏ hub theo bậc trong cửa sổ 7 ngày trước mỗi
 | 60 s | 18,670,388 | 0.9147 | 26.26 | 320 |
 | 300 s | 23,198,993 | 0.9207 | 32.63 | 465 |
 
+Kết luận: bậc ví đuôi rất dài (trung vị 3, p99 211, max 87.325). 6.452 ví có bậc >200 chiếm 47% cạnh, còn ngưỡng 2.000 chỉ bỏ 333 ví (19% cạnh). Ngưỡng hub ảnh hưởng mạnh tới đồ thị, nên ỦNG HỘ chọn ngưỡng hub trên val trong A3. Đồ thị một ngày liên thông tốt: 85,5% token nằm trong thành phần lớn nhất.
+
 *(E8: 7 giây)*
 
 ## E9. Thời gian từ lúc tạo đến khi bị rút cạn / lên sàn
@@ -183,6 +194,8 @@ Token còn ‘sống’ (chưa rút cạn) tại mỗi mốc chấm, và tỉ l�
 | 30 | 345,985 | 0.0617 |
 | 60 | 299,409 | 0.0702 |
 | 300 | 213,185 | 0.0932 |
+
+Kết luận: trung vị thời gian bị rút cạn là 46 giây; 32% token bị rút trong 30 giây, 41% trong 60 giây, 58% trong 300 giây. Tới mốc 60 giây chỉ còn 299k/500k token sống, và tỉ lệ sống sót trong nhóm còn lại tăng từ 4,5% lên 7,0%. Điều này giải thích vì sao 30–60 giây là mốc quan trọng: phần lớn rug đã xảy ra, nhưng vẫn còn sớm để cảnh báo.
 
 *(E9: 0 giây)*
 
@@ -213,6 +226,8 @@ Nhãn dương bị bỏ sót (FN): còn hoạt động hay lên sàn
 |---|---|---|
 | 0 | 2,611 | 0.1188 |
 | 1 | 1,693 | 0.1298 |
+
+Kết luận: mô hình bỏ sót gần hết token không có bundle (recall 16,9%, so với 62,7% khi có bundle). Gần một nửa nhãn dương lên sàn bị bỏ sót (recall 45,6%). Token không có lệnh trong 60 giây gần như luôn chết (dương 0,07%) và mô hình đúng khi chấm thấp. Hướng cải thiện là tín hiệu cho token sống sót mà không có bundle, ví dụ hoạt động muộn và nhóm người mua (A5).
 
 *(E7: 0 giây)*
 

@@ -147,7 +147,7 @@ def e3(con, lo, hi) -> None:
     out("Lịch sử của ví = các token ví đó từng snipe trong 5 ngày trước, chỉ tính token tạo trước ít nhất 1 giờ "
         "(kết cục rút cạn trong giờ đầu đã biết).")
     con.execute(f"""CREATE TEMP TABLE sn AS
-        WITH tka AS (SELECT t.mint, t.creator, t.created_ts, t.label, t.is_new_creator,
+        WITH tka AS (SELECT t.mint, t.creator, t.created_ts, t.label, f.is_new_creator,
                             (t.rug_ts IS NOT NULL AND t.rug_ts - t.created_ts < 3600) AS rug1h
                      FROM '{(PROC / 'tokens.parquet').as_posix()}' t LEFT JOIN
                           (SELECT mint, is_new_creator FROM '{(PROC / 'features_0s.parquet').as_posix()}') f USING (mint)
