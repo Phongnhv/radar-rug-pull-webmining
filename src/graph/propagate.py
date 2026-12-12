@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-from src.config import duck, trades_src, CHECKPOINTS, PROC, TRADES_DIR
+from src.config import duck, CHECKPOINTS, PROC, TRADES_DIR
 from src.data.hf_files import parse_day
 
 EARLY_S = 300  # cạnh mua sớm: lệnh trong 5 phút đầu, khớp mốc chấm lớn nhất
@@ -38,6 +38,7 @@ def load(t_lo: int, t_hi: int):
     db.unlink(missing_ok=True)
     con = duck(duckdb.connect(str(db)))
     tokens = (PROC / "tokens.parquet").as_posix()
+    trades = (TRADES_DIR / "*.parquet").as_posix()
     con.execute(f"""
         CREATE TABLE tk AS
         SELECT (row_number() OVER (ORDER BY created_ts, slot, tx_index) - 1)::INT AS m,
@@ -48,7 +49,9 @@ def load(t_lo: int, t_hi: int):
         CREATE TABLE e AS
         SELECT wallet, mint, min(ts) AS ts, min(offset_s) AS offset_s
         FROM (
-            SELECT t.wallet, t.mint, t.ts, t.offset_s FROM {trades_src()} t
+            -- Đọc thẳng file (không khử trùng): GROUP BY wallet, mint với min() cho cùng kết quả
+            -- dù có lệnh trùng, và tránh DISTINCT trên toàn bộ trades (hết RAM trên máy 16 GB)
+            SELECT t.wallet, t.mint, t.ts, t.offset_s FROM read_parquet('{trades}') t
             WHERE t.offset_s <= {EARLY_S} AND t.ts < {t_hi} AND t.ts >= {t_lo}
             UNION ALL
             SELECT creator, mint, created_ts, 0 FROM tk WHERE created_ts >= {t_lo}
