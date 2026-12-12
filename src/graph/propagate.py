@@ -98,7 +98,7 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
         hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None,
-        t0_mode: str = "creator", roles: bool = False) -> None:
+        t0_mode: str = "creator", roles: bool = False, half_days: float | None = None) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
@@ -141,8 +141,13 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
         deg = np.bincount(w, minlength=nW)
         keep = deg[w] <= hub_max
         w, m = w[keep], m[keep]
-        B = sp.csr_matrix((np.ones(len(w)), (w, m)), shape=(nW, nM))
-        B.data[:] = 1.0  # cạnh trùng -> 1
+        if half_days:  # A3: cạnh cũ nhẹ dần, nửa đời half_days ngày (mỗi cặp ví–token chỉ có một cạnh)
+            val = 0.5 ** ((h - e_ts[lo:hi][keep]) / (half_days * 86400))
+        else:
+            val = np.ones(len(w))
+        B = sp.csr_matrix((val, (w, m)), shape=(nW, nM))
+        if not half_days:
+            B.data[:] = 1.0  # cạnh trùng -> 1
         bad = propagate(B, (rug_ts < h).astype(float), k, alpha)
         good = propagate(B, (good_ts < h).astype(float), k, alpha)
         wdeg = np.asarray(B.sum(1)).ravel()
@@ -209,10 +214,11 @@ def main() -> None:
                     help="kiểm tra rò rỉ: xáo trộn kết cục hạt giống giữa các token cùng ngày")
     ap.add_argument("--t0", choices=["creator", "second"], default="creator",
                     help="mốc 0: chỉ ví tạo (pilot_v2) hay mọi ví giao dịch trong giây tạo (pilot_v3)")
+    ap.add_argument("--half-days", type=float, help="A3: nửa đời trọng số cạnh theo tuổi (ngày); bỏ trống = không suy giảm")
     ap.add_argument("--roles", action="store_true", help="A1: thêm điểm gộp riêng cho sniper và người mua muộn")
     a = ap.parse_args()
     run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
-        a.shuffle_seeds, a.t0, a.roles)
+        a.shuffle_seeds, a.t0, a.roles, a.half_days)
 
 
 if __name__ == "__main__":

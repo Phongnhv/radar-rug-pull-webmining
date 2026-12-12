@@ -52,6 +52,7 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
     g = ["--start", score_start, "--end", data_end, "--window-days", "7"]
     s = ["--seeds", *seeds, "--tag", tag,
          "--train", *sp["train"], "--val", *sp["val"], "--test", *sp["test"]]
+    a3 = ["--start", score_start, "--end", data_end, "--train", *sp["train"], "--val", *sp["val"]]
     return [
         ("data", py + ["src.data.build_tables", "--start", data_start, "--end", data_end]),
         ("labels", py + ["src.data.labels", "--start", data_start, "--end", data_end]),
@@ -101,6 +102,14 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
                               "gbt_graph_k1_v3:gbt_baseline", "gbt_graph_k1_v3_grp:gbt_graph_k1_v3",
                               "gbt_graph_k1_v3_grp:gbt_baseline_grp", "gbt_baseline_grp:gbt_baseline",
                               *[f"gbt_graph_k1_v3_grp:{m}" for m in ["xgb_graph", "xgb_graph_lbl", "correct_smooth"]]]),
+        # Đợt 4: A3 chọn tham số lan điểm trên val (chạy với --tag pilot_v3, cần features_v3).
+        # a3_p0 trên Acer, a3_p1 trên Lenovo song song; a3_final sau khi đã kéo cả hai CSV về.
+        *[(f"a3_p{i}", py + ["src.tune_a3", "--tag", tag, "--part", str(i), "--nparts", "2", *a3]) for i in (0, 1)],
+        ("a3_final", py + ["src.tune_a3", "--tag", tag, "--final", *a3]),
+        ("gbt_k1_a3", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_a3", *s]),
+        ("evaluate_a3", py + ["src.evaluate", "--tag", tag, "--suffix", "_a3", "--B", "300", "--pairs",
+                              "gbt_graph_k1_a3:gbt_graph_k1_v3", "gbt_graph_k1_a3:gbt_baseline",
+                              *[f"gbt_graph_k1_a3:{m}" for m in ["xgb_graph", "xgb_graph_lbl", "correct_smooth"]]]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -137,7 +146,8 @@ def write_summary(tag: str) -> None:
                         ("gnn_bwgnn_lbl", "F2b: BWGNN + nhãn láng giềng"),
                         ("gbt_graph_k1_v3", "v3: lan điểm k=1 + mốc 0 đủ giây tạo + phân vai sniper (A1) + bundle (A4)"),
                         ("gbt_graph_k1_v3_grp", "v3 + nhóm người mua lặp lại (A5)"),
-                        ("gbt_baseline_grp", "GBT + nhóm người mua lặp lại (A5), không lan điểm")]:
+                        ("gbt_baseline_grp", "GBT + nhóm người mua lặp lại (A5), không lan điểm"),
+                        ("gbt_graph_k1_a3", "v3 + tham số lan điểm chọn trên val (A3)")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue
@@ -186,6 +196,11 @@ def main() -> None:
         for n in names[names.index(a.start_from):]:
             (STATE / f"{n}_{a.tag}.done").unlink(missing_ok=True)
 
+    if a.only:  # chạy đúng thứ tự gõ trong --only (trước đây theo thứ tự khai báo, dễ chạy sai thứ tự)
+        unknown = set(a.only) - set(names)
+        if unknown:
+            sys.exit(f"bước không tồn tại: {sorted(unknown)}")
+        plan = [next(p for p in plan if p[0] == n) for n in a.only]
     t_all = time.time()
     for name, cmd in plan:
         done = STATE / f"{name}_{a.tag}.done"

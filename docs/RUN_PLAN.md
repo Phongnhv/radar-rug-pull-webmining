@@ -28,10 +28,12 @@ Mỗi đợt là **một lệnh `run_all` với danh sách bước**, chạy n�
 | 2' | Lenovo | `setup_lenovo.ps1` (~15 phút); dựng lại dữ liệu (~30 phút); `f2b_sage`, `f2b_bwgnn`, `evaluate_f2b_gnn` (~40 phút); push chỉ file của mình (`--push-paths`) | ~1,5 giờ | 2 giờ |
 | — | Lenovo (Claude) | Đọc kết quả E và F, viết code nhóm A | 3–5 giờ viết code | — |
 | 3 | Acer | `--tag pilot_v3`: `features_v3` (mốc 0 gồm cả giây tạo + A4 bundle), `graph_k1_v3` (A1 sniper), `group_feats` (A5), GBT các biến thể, XGB-Graph, C&S, `evaluate_v3` | ~45 phút | 70 phút |
-| 4 | Acer + Lenovo | A3: lưới α × ngưỡng hub × cửa sổ (16 cấu hình), chia đôi hai máy, chọn trên val | ~1 giờ mỗi máy | 2 giờ |
-| 5 | Acer | Chạy lại cấu hình tốt nhất 3 seed, `evaluate`, `summary`, `push` | ~30 phút | 45 phút |
+| 4 | Acer + Lenovo | `--tag pilot_v3`. A3 (`src/tune_a3.py`): 15 cấu hình theo từng trục quanh v3 (cửa sổ 1/2/3/5 ngày, hub 200/500/không giới hạn, suy giảm nửa đời 0,5/1/2/4 ngày, k=2 với α 0,2/0,5/0,8), GBT seed 0 với tham số cố định, chấm trên val. Acer `a3_p0` (8 cấu hình), Lenovo `features_v3` rồi `a3_p1` (7 cấu hình); mỗi máy push CSV của mình | ~3 phút/cấu hình trên Acer → ~30 phút mỗi máy | 50 phút |
+| 5 | Acer | Kéo CSV Lenovo; `a3_final` (thêm cấu hình ghép, chọn theo từng mốc trên val), `gbt_k1_a3` 3 seed, `evaluate_a3`, `summary`, `push` | ~40 phút | 60 phút |
 
 Đợt 1, 2 và 2' chạy song song. Đợt 3 chờ kết quả E2 (bundle), E3 (sniper), E4 (nhóm lặp lại), vì các con số đó quyết định giữ hay bỏ A4, A1, A5. Kết quả (13/12): E2, E3, E4 đều có tín hiệu rõ, nên giữ cả ba. A2 (suy giảm theo thời gian) để sau vì E6 không thấy trôi. Mốc 0 giây của pilot_v2 chỉ dùng ví tạo trong khi đồ thị token–token của baseline dùng mọi lệnh trong giây tạo: pilot_v3 thống nhất cho mọi mô hình.
+
+Kết quả đợt 3 (13/12): sửa mốc 0 nâng mọi mô hình ở 0 s (GBT 0,227 → 0,259). Lan điểm v3 hơn GBT ở mọi mốc (KTC > 0) nhưng từ 30 s trở đi bằng đúng pilot_v2, tức A1 và A4 không thêm gì vào lan điểm; A5 không giúp (300 s còn hại nhẹ), nên bỏ A5 khỏi các đợt sau. So với XGB-Graph có nhãn láng giềng, lan điểm chỉ hơn rõ ở 60 và 300 s. Từ đợt 4, `--only` chạy đúng thứ tự gõ.
 
 ## Cách chạy để không phí token
 
