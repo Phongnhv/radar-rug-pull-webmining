@@ -10,6 +10,7 @@ Ví dụ:
     python -m src.audit --start 2026-08-10 --end 2026-08-28 --tag pilot
 """
 import argparse
+from datetime import datetime, timezone
 
 import duckdb
 
@@ -43,7 +44,7 @@ def audit(start: str, end: str, tag: str) -> None:
                  f"{len(low)} giờ dưới 30% trung vị, {total - len(df)} giờ trống.")
         if len(low):
             L.append("  Giờ thấp: " + ", ".join(
-                f"{duckdb.sql(f'SELECT to_timestamp({int(h) * 3600})::VARCHAR').fetchone()[0][:13]}h ({int(n)})"
+                f"{datetime.fromtimestamp(int(h) * 3600, timezone.utc):%Y-%m-%d %H}h ({int(n)})"
                 for h, n in low.sort_values("h").head(15).itertuples(index=False)))
     L.append("")
 
