@@ -15,7 +15,8 @@ Các bước (mỗi bước chạy trong một tiến trình riêng để giải
 Bước đã xong được đánh dấu trong data/run_state/. Chạy lại cùng lệnh để tiếp tục.
 
 Ví dụ:
-    python -m src.run_all                    # toàn bộ
+    python -m src.run_all                    # tập pilot (mặc định)
+    python -m src.run_all --preset full      # cả 60 ngày
     python -m src.run_all --from graph_k1    # chạy lại từ bước lan điểm
     python -m src.run_all --only summary push
 """
@@ -25,18 +26,21 @@ import subprocess
 import sys
 import time
 
-from src.config import DATA, EXPERIMENTS, ROOT, SPLITS
+from src.config import DATA, EXPERIMENTS, PILOT, ROOT, SPLITS
 
-DATA_START = "2026-08-10"            # lấy thêm 5 ngày trước train để có lịch sử ví tạo
-DATA_END = SPLITS["test"][1]          # ngày tạo token cuối (không gồm)
-SCORE_START = SPLITS["train"][0]
+# data_start: lấy thêm vài ngày trước train để có lịch sử ví tạo
+PRESETS = {"pilot": PILOT, "full": {"data_start": "2026-08-10", "splits": SPLITS}}
 STATE = DATA / "run_state"
 
 
-def steps(tag: str, seeds: list[str]) -> list[tuple[str, list[str]]]:
+def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]]:
+    cfg = PRESETS[preset]
+    sp = cfg["splits"]
+    data_start, data_end, score_start = cfg["data_start"], sp["test"][1], sp["train"][0]
     py = [sys.executable, "-u", "-m"]
-    g = ["--start", SCORE_START, "--end", DATA_END, "--window-days", "7"]
-    s = ["--seeds", *seeds, "--tag", tag]
+    g = ["--start", score_start, "--end", data_end, "--window-days", "7"]
+    s = ["--seeds", *seeds, "--tag", tag,
+         "--train", *sp["train"], "--val", *sp["val"], "--test", *sp["test"]]
     return [
         ("data", py + ["src.data.build_tables", "--start", DATA_START, "--end", DATA_END]),
         ("labels", py + ["src.data.labels", "--start", DATA_START, "--end", DATA_END]),
@@ -94,19 +98,22 @@ def write_summary(tag: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="full")
+    ap.add_argument("--preset", choices=list(PRESETS), default="pilot",
+                    help="pilot (mặc định, 18 ngày) hoặc full (60 ngày)")
+    ap.add_argument("--tag", help="tên kết quả, mặc định = preset")
     ap.add_argument("--seeds", nargs="+", default=["0", "1", "2"])
     ap.add_argument("--from", dest="start_from", help="chạy lại từ bước này (bỏ dấu đã xong của các bước sau)")
     ap.add_argument("--only", nargs="+", help="chỉ chạy các bước này")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--write-summary", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
+    a.tag = a.tag or a.preset
     if a.write_summary:
         write_summary(a.tag)
         return
 
     STATE.mkdir(parents=True, exist_ok=True)
-    plan = steps(a.tag, a.seeds)
+    plan = steps(a.preset, a.tag, a.seeds)
     names = [n for n, _ in plan]
     if a.start_from:
         for n in names[names.index(a.start_from):]:

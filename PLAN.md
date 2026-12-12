@@ -189,20 +189,12 @@ Việc tiếp theo:
 2. Tăng tốc `propagate.py`: hiện mất khoảng 5 phút cho mỗi 6 ngày với snapshot theo giờ.
 3. Chọn tham số trên val, chạy 3 seed.
 
-### Chạy toàn bộ trên máy Acer
+### Chạy trên máy Acer (tập pilot)
 
-Một lệnh chạy hết các bước, bị ngắt thì chạy lại đúng lệnh đó, các bước đã xong được bỏ qua:
+Mặc định chạy tập pilot 18 ngày: lịch sử 10–14/8, train 15–21/8, val 22–23/8, test 24–27/8. Bản đầy đủ 60 ngày dùng `--preset full`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_acer.ps1
 ```
 
-| Bước | Ước tính trên Acer |
-|---|---|
-| Lấy dữ liệu HF 10/8–6/10 (~120 file trade, ~10 GB sau khi lọc) | 30–60 phút |
-| Nhãn, đặc trưng 4 mốc | 20–40 phút |
-| Lan điểm k=1, k=2 | 1–1,5 giờ |
-| GBT: baseline, + k=1, + k=2; 4 mốc, 3 seed | 1,5–3 giờ |
-| Bảng kết quả, đẩy `experiments/` lên GitHub | vài phút |
-
-Tổng cộng khoảng 4–6 giờ. Giới hạn DuckDB 3 GB RAM; giữ nguyên scoring daemon CADRE trong WSL. Kết quả nằm ở `experiments/summary_full.md`.
+Một lệnh chạy hết các bước: lấy dữ liệu (~38 file trade, ~3 GB sau khi lọc), nhãn, đặc trưng, lan điểm k=1 và k=2, GBT (baseline, + k=1, + k=2; 4 mốc, 3 seed), bảng kết quả, đẩy `experiments/` lên GitHub. Ước tính 1,5–2 giờ. Bị ngắt thì chạy lại đúng lệnh đó, các bước đã xong được bỏ qua. Kết quả: `experiments/summary_pilot.md`.

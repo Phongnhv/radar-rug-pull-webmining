@@ -24,7 +24,17 @@ LATE_MIN_TRADES = 5
 LATE_MIN_WALLETS = 3
 SELF_GRAD_S = 5           # lên sàn trong 5 giây đầu -> bỏ khỏi tập dữ liệu
 
-# Chia theo thời gian tạo token, [start, end) theo UTC
+# Tập pilot (mặc định khi chạy run_all): 5 ngày lịch sử + train 7 ngày + val 2 ngày + test 4 ngày
+PILOT = {
+    "data_start": "2026-08-10",
+    "splits": {
+        "train": ("2026-08-15", "2026-08-22"),
+        "val": ("2026-08-22", "2026-08-24"),
+        "test": ("2026-08-24", "2026-08-28"),
+    },
+}
+
+# Chia theo thời gian tạo token, [start, end) theo UTC (bản đầy đủ)
 SPLITS = {
     "train": ("2026-08-15", "2026-09-01"),
     "val": ("2026-09-01", "2026-09-11"),
