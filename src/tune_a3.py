@@ -26,6 +26,7 @@ from sklearn.metrics import average_precision_score
 BASE = {"window": 7.0, "hub": 2000, "half": 0.0, "k": 1, "alpha": 0.5}
 AXES = {"window": [1.0, 2.0, 3.0, 5.0], "hub": [200, 500, 10**9], "half": [0.5, 1.0, 2.0, 4.0],
         "alpha": [0.2, 0.5, 0.8]}  # alpha chỉ có nghĩa khi k=2
+MIN_GAIN = 0.002  # chỉ rời cấu hình gốc khi val hơn ít nhất chừng này (1 seed, chênh nhỏ hơn coi là nhiễu)
 
 
 def name_of(c: dict) -> str:
@@ -100,10 +101,10 @@ def final(a) -> None:
     for ax in ("window", "hub", "half"):
         cands = [n for n, c in cfg.items() if all(c[k] == BASE[k] for k in BASE if k != ax)]
         best = max(cands, key=lambda n: mean[n])
-        if mean[best] > base_v:
+        if mean[best] >= base_v + MIN_GAIN:
             comb[ax] = cfg[best][ax]
     k2 = [n for n, c in cfg.items() if c["k"] == 2]
-    if max(mean[n] for n in k2) > base_v:
+    if max(mean[n] for n in k2) >= base_v + MIN_GAIN:
         b = max(k2, key=lambda n: mean[n])
         comb["k"], comb["alpha"] = 2, cfg[b]["alpha"]
     out = EXPERIMENTS / f"a3_grid_{a.tag}_p{a.part}.csv"
@@ -113,7 +114,10 @@ def final(a) -> None:
         res = pd.concat([res, rows], ignore_index=True)
 
     # Chọn theo từng mốc trên val, dựng lại đặc trưng của cấu hình được chọn
-    best = res.loc[res.groupby("checkpoint_s").val_pr_auc.idxmax()]
+    best = res.loc[res.groupby("checkpoint_s").val_pr_auc.idxmax()].set_index("checkpoint_s")
+    base_rows = res[res.config == name_of(BASE)].set_index("checkpoint_s")
+    keep_base = best.val_pr_auc < base_rows.val_pr_auc.reindex(best.index) + MIN_GAIN
+    best = pd.concat([best[~keep_base], base_rows.loc[best.index[keep_base]]]).reset_index()
     for _, g in best.groupby("config"):
         c = conf(g.iloc[0])
         ts = sorted(int(t) for t in g.checkpoint_s)
@@ -134,7 +138,8 @@ def final(a) -> None:
     for n, r in piv.iterrows():
         mark = " (gốc)" if n == name_of(BASE) else (" (ghép)" if n == name_of(comb) else "")
         lines.append(f"| `{n}`{mark} | " + " | ".join(f"{v:.4f}" for v in r.values) + " |")
-    lines += ["", "**Chọn theo từng mốc (val):** " +
+    lines += ["", f"Chỉ rời cấu hình gốc khi val hơn ≥ {MIN_GAIN} (một seed, chênh nhỏ hơn coi là nhiễu).", "",
+              "**Chọn theo từng mốc (val):** " +
               ", ".join(f"{int(r.checkpoint_s)} s → `{r.config}` ({r.val_pr_auc:.4f}, gốc "
                         f"{res[(res.config == name_of(BASE)) & (res.checkpoint_s == r.checkpoint_s)].val_pr_auc.iloc[0]:.4f})"
                         for _, r in best.sort_values("checkpoint_s").iterrows())]
