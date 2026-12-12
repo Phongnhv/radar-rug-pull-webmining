@@ -1,0 +1,110 @@
+"""Baseline GBT không dùng đồ thị (sklearn HistGradientBoosting).
+
+Chọn tham số và ngưỡng MCC trên val, báo cáo trên test. Kết quả lưu ở experiments/.
+
+Ví dụ:
+    python -m src.models.gbt                         # dùng SPLITS trong config
+    python -m src.models.gbt --train 2026-08-13 2026-08-16 --val 2026-08-16 2026-08-17 \
+        --test 2026-08-17 2026-08-18 --tag smoke
+"""
+import argparse
+import itertools
+import json
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import average_precision_score
+
+from src.config import CHECKPOINTS, EXPERIMENTS, PROC, SPLITS
+from src.data.hf_files import parse_day
+from src.eval import best_threshold, report
+from src.features.baseline_features import ID_COLS
+
+GRID = {"learning_rate": [0.05, 0.1], "max_leaf_nodes": [15, 31], "l2_regularization": [0.0, 1.0]}
+
+
+def split(df: pd.DataFrame, splits: dict) -> dict:
+    out = {}
+    for name, (a, b) in splits.items():
+        lo, hi = parse_day(a).timestamp(), parse_day(b).timestamp()
+        out[name] = df[(df.created_ts >= lo) & (df.created_ts < hi)].reset_index(drop=True)
+    return out
+
+
+def feature_cols(df: pd.DataFrame, extra_drop=()) -> list[str]:
+    return [c for c in df.columns if c not in set(ID_COLS) | set(extra_drop)]
+
+
+def fit_select(tr, va, cols, seed=0):
+    best = None
+    for vals in itertools.product(*GRID.values()):
+        params = dict(zip(GRID.keys(), vals))
+        m = HistGradientBoostingClassifier(max_iter=400, early_stopping=True, validation_fraction=0.1,
+                                           n_iter_no_change=30, random_state=seed, **params)
+        m.fit(tr[cols], tr.label)
+        ap = average_precision_score(va.label, m.predict_proba(va[cols])[:, 1])
+        if best is None or ap > best[0]:
+            best = (ap, params, m)
+    return best
+
+
+def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = None,
+                   restrict_k: int | None = None) -> dict:
+    df = pd.read_parquet(PROC / f"features_{t}s.parquet")
+    df = df[~df.exclude].copy()
+    # restrict_k: chỉ giữ token có đặc trưng đồ thị (để baseline và bản có đồ thị chấm trên cùng tập)
+    k_rows = graph_k or restrict_k
+    if k_rows:
+        g = pd.read_parquet(PROC / f"graph_feats_{t}s_k{k_rows}.parquet")
+        df = df.merge(g if graph_k else g[["mint"]], on="mint", how="inner")
+    parts = split(df, splits)
+    cols = feature_cols(df)
+    runs = []
+    for seed in seeds:
+        ap_val, params, m = fit_select(parts["train"], parts["val"], cols, seed)
+        for k in ("val", "test"):
+            parts[k]["score"] = m.predict_proba(parts[k][cols])[:, 1]
+        thr = best_threshold(parts["val"].label.values, parts["val"].score.values)
+        runs.append({"seed": seed, "params": params, "thr": thr,
+                     "val": report(parts["val"], "score", thr), "test": report(parts["test"], "score", thr)})
+    def agg(path):
+        v = [r["test"][path[0]][path[1]] for r in runs]
+        return float(np.mean(v)), float(np.std(v))
+    summary = {g: {k: agg((g, k)) for k in ("pr_auc", "mcc")} for g in ("all", "cold_start")}
+    sizes = {k: {"n": len(v), "pos_rate": float(v.label.mean()) if len(v) else None,
+                 "new_creator_share": float(v.is_new_creator.mean()) if len(v) else None}
+             for k, v in parts.items()}
+    return {"checkpoint_s": t, "features": cols, "sizes": sizes, "test_summary": summary, "runs": runs}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checkpoints", type=int, nargs="+", default=CHECKPOINTS)
+    for k in ("train", "val", "test"):
+        ap.add_argument(f"--{k}", nargs=2, metavar=("START", "END"))
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--tag", default="main")
+    ap.add_argument("--graph", type=int, metavar="K", help="thêm đặc trưng lan điểm k bước")
+    ap.add_argument("--restrict", type=int, metavar="K",
+                    help="không thêm đặc trưng đồ thị, nhưng chỉ dùng các token có graph_feats_k{K}")
+    a = ap.parse_args()
+    splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
+    EXPERIMENTS.mkdir(exist_ok=True)
+    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict) for t in a.checkpoints]
+    name = f"gbt_graph_k{a.graph}" if a.graph else "gbt_baseline"
+    out = EXPERIMENTS / f"{name}_{a.tag}.json"
+    out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
+    print(f"\n{name} ({a.tag}) — test, trung bình ± độ lệch qua {len(a.seeds)} seed")
+    print(f"{'mốc':>5} | {'PR-AUC all':>15} | {'MCC all':>15} | {'PR-AUC cold':>15} | {'MCC cold':>15} | base rate")
+    for r in results:
+        s = r["test_summary"]
+        f = lambda x: f"{x[0]:.3f} ± {x[1]:.3f}"
+        print(f"{r['checkpoint_s']:>4}s | {f(s['all']['pr_auc']):>15} | {f(s['all']['mcc']):>15} | "
+              f"{f(s['cold_start']['pr_auc']):>15} | {f(s['cold_start']['mcc']):>15} | "
+              f"{r['sizes']['test']['pos_rate']:.3f}")
+    print(f"-> {out}")
+
+
+if __name__ == "__main__":
+    main()

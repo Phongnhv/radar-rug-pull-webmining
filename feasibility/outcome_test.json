@@ -1,0 +1,74 @@
+{
+ "GUhebYYwoxS49YP9mrLPvsoeLrS2UZKnsQzftreZAEAS": {
+  "vSol": 39.922301599,
+  "realSol": 0.090785922,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "BPiHV1x9hgUoCmG4GQcRxNUNuSeXRzB22duAZL2bFMs3": {
+  "vSol": 0.027276485,
+  "realSol": 0.0,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "8tZVXj9v33XNddRi2T3rmzX1Njxctj6vhiJe62aMRCts": {
+  "vSol": 30.039358023,
+  "realSol": 0.039358023,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "C7RJ5SvAUkSR9UezKxcgD2k2dFaCktDhTUThpsn85hEK": {
+  "vSol": 30.000000001,
+  "realSol": 1e-09,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "BjmUYUSiktWSL9preWzfvafE7krNzMVppWvStE5EkaHk": {
+  "vSol": 30.000000001,
+  "realSol": 1e-09,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "81NbN6Po79PMMDLkruMTwEFC7rac4Jfa1VqDFqLPFWH9": {
+  "vSol": 0.027276485,
+  "realSol": 0.0,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "GXbJEbiyL83n35TQiSBDX1DpWC1TRajg6L2kZZ9HxVAq": {
+  "vSol": 30.000000003,
+  "realSol": 3e-09,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "x2iCkWoRsrZb7nFvZzUKu6qNafZzjtY8DEqM4zjsJ6g": {
+  "vSol": 30.010853677,
+  "realSol": 0.010853677,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "sbBEZnWkuWnXySH3724h4WGi8E7T7StXwCZXiHZdN96": {
+  "vSol": 30.000000003,
+  "realSol": 3e-09,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "8TLuSyKVeN8ejJkc1U3zSF7FY9XNSE5UDh3pK4zFeEoR": {
+  "vSol": 39.908640608,
+  "realSol": 9.908640608,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "9Z4pjF3P8kvj8mojmD15R9Tm5RQjMxQUNE5rxKrAB62A": {
+  "vSol": 31.918024688,
+  "realSol": 1.918024688,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ },
+ "D7VEBn32aTMmQKx2jnsEdNgLvPFC4FujB3EQYbhPeZBg": {
+  "vSol": 34.261188108,
+  "realSol": 4.261188108,
+  "complete": false,
+  "checked_at": 1796906844.3869703
+ }
+}

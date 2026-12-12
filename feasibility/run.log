@@ -1,0 +1,35 @@
+tx can doc: 484
+50/484 ok=49 66s calls=77 429=20
+100/484 ok=93 153s calls=161 429=54
+150/484 ok=138 231s calls=241 429=84
+200/484 ok=181 297s calls=306 429=99
+250/484 ok=222 365s calls=374 429=117
+300/484 ok=269 435s calls=443 429=136
+350/484 ok=314 500s calls=510 429=153
+400/484 ok=358 569s calls=579 429=172
+450/484 ok=406 656s calls=663 429=206
+xong 437 token {'calls': 718, 'errors_429': 227, 'errors_other': 0, 'time': 195.3200981616974} 711s
+hop1 20/190  calls=28  22s
+hop1 40/190  calls=55  43s
+hop1 60/190  calls=88  68s
+hop1 80/190  calls=120  94s
+hop1 100/190  calls=150  117s
+hop1 120/190  calls=179  139s
+hop1 140/190  calls=214  162s
+hop1 160/190  calls=247  186s
+hop1 180/190  calls=280  211s
+hop2 20/81  calls=340  31s
+hop2 40/81  calls=383  65s
+hop2 60/81  calls=427  104s
+hop2 80/81  calls=478  141s
+{
+ "calls": 479,
+ "errors_429": 21,
+ "errors_other": 0,
+ "time": 309.41436076164246,
+ "n_creators": 190,
+ "n_funders": 81,
+ "hop1_seconds": 225.30030131340027,
+ "hop2_seconds": 140.75439500808716
+}
+checked 437 calls 5

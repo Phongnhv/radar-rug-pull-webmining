@@ -1,0 +1,35 @@
+{
+ "funders": {
+  "26UiJUV5X4FhJj7VTtPnXhRAV31Phr5rfAizogUFwaGS": {
+   "txs_read": 1,
+   "n_recipients": 1,
+   "sampled": 1,
+   "sample_pump_creators": 1
+  },
+  "86WEneuwUFsiPRqYH1YFtsoxG9Kbwj5eoGLS4xHep7Xp": {
+   "txs_read": 40,
+   "n_recipients": 2,
+   "sampled": 2,
+   "sample_pump_creators": 0
+  },
+  "8FLS8EF2LcDPZjmTqysjmRhjbopywmmFFYwEoRrGjWHa": {
+   "txs_read": 40,
+   "n_recipients": 2,
+   "sampled": 2,
+   "sample_pump_creators": 1
+  },
+  "cRjr5kyHEL2K3B7ToBc7mA7hPYsreTafVjWQUyfzTVh": {
+   "txs_read": 5,
+   "n_recipients": 1,
+   "sampled": 1,
+   "sample_pump_creators": 1
+  }
+ },
+ "stats": {
+  "calls": 246,
+  "errors_429": 64,
+  "errors_other": 23,
+  "time": 101.91420078277588,
+  "seconds": 240.4585521221161
+ }
+}

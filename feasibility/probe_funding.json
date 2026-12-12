@@ -1,0 +1,38 @@
+{
+ "creators": {
+  "JBkEzMJSpLSU9kAfgPZP1iswficQKbe68JPkJBYrteeo": {
+   "n_sigs": 5,
+   "complete": true,
+   "first_ts": 1795988148
+  },
+  "4sJ1wWUAqErC69dwwha62qdxqgQt75R9nVHN4jjtaRDf": {
+   "n_sigs": 191,
+   "complete": true,
+   "first_ts": 1796351781,
+   "funder": "E7LXV21m3xLoAHWn2csbiWQvfv9tPis1zwpmiSJpY4vJ",
+   "fund_sol": 0.005,
+   "fund_ts": 1796351781
+  }
+ },
+ "funders": {
+  "E7LXV21m3xLoAHWn2csbiWQvfv9tPis1zwpmiSJpY4vJ": {
+   "degree": 239,
+   "n_sigs": 239,
+   "complete": true,
+   "first_ts": 1796346964,
+   "funder": "GF5Y7wUyVqn1XRss67Wnzm7SZt4NNefQfkwU2CDqfRw5",
+   "fund_sol": 0.005,
+   "fund_ts": 1796346964
+  }
+ },
+ "stats": {
+  "calls": 9,
+  "errors_429": 0,
+  "errors_other": 0,
+  "time": 5.663294315338135,
+  "n_creators": 2,
+  "n_funders": 1,
+  "hop1_seconds": 3.524207592010498,
+  "hop2_seconds": 2.142099142074585
+ }
+}

@@ -1,0 +1,188 @@
+{
+ "creators": {
+  "CKRRDcbxaiwVemn6gZgMcTrdC5UzVExjBFHuxemiFa5U": {
+   "n_sigs": 322,
+   "complete": true,
+   "first_ts": 1767386958,
+   "txs_scanned": 1,
+   "funder": "Biw4eeaiYYYq6xSqEd7GzdwsrrndxA8mqdxfAtG3PTUU",
+   "fund_sol": 0.587414,
+   "fund_ts": 1767386958
+  },
+  "9s53vLTiTRE8Xv1LMLELAD6BW2PtUTy6fqkLqxvTHvKt": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1796882340,
+   "old": true
+  },
+  "3gsrT3scrMuReMVwtRSpLH3vfCh7yDDc7RX8co4N42Ua": {
+   "n_sigs": 7,
+   "complete": true,
+   "first_ts": 1796906297,
+   "txs_scanned": 1,
+   "funder": "6tckHFBpiJ8YgYN8FUskvtvTpXQZ55g5LHeo1kvELoDQ",
+   "fund_sol": 32.548076797,
+   "fund_ts": 1796906297
+  },
+  "5nnYzhoDxXyooCJb6UVXqDZeCavE7SPwkq6avAxag28p": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1794055117,
+   "old": true
+  },
+  "56XVRVAsgWv6ADaxzoNnbL38LMoWKM5WiSAhrAWUbd2p": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1796762381,
+   "old": true
+  },
+  "FrdGgvQe88iR6M3JuxbVoRNWdTkKFxRboicZDJANGok6": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1786265184,
+   "old": true
+  },
+  "56ggZjAQZUuVd5t3fiqP2R6iXZXgHBYoAA8incCvtu9m": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1788210374,
+   "old": true
+  },
+  "2JNFoUiUZvSQCNewRxpcgBmnYdhzmcNjhkj1PhMagfnE": {
+   "n_sigs": 18,
+   "complete": true,
+   "first_ts": 1796906259,
+   "txs_scanned": 1,
+   "funder": "26UiJUV5X4FhJj7VTtPnXhRAV31Phr5rfAizogUFwaGS",
+   "fund_sol": 667.544972185,
+   "fund_ts": 1796906259
+  },
+  "6dopt1q1vswjEGwJEr5c7stzppdsYMipv9ACkVbQzSLi": {
+   "n_sigs": 3,
+   "complete": true,
+   "first_ts": 1796716622,
+   "txs_scanned": 1,
+   "funder": "D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf",
+   "fund_sol": 1.3999,
+   "fund_ts": 1796716622
+  },
+  "EN4FVF7xRLmqoQuoTbNW9j8vxDvRPVU2jyzzCLk8Xtxg": {
+   "n_sigs": 3,
+   "complete": true,
+   "first_ts": 1796900062,
+   "txs_scanned": 1,
+   "funder": "8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF",
+   "fund_sol": 0.29850187,
+   "fund_ts": 1796900062
+  },
+  "EsnBhGqddNz6h6LyyvHtGHchARWrkW7XiRTfoooPBfyP": {
+   "n_sigs": 861,
+   "complete": true,
+   "first_ts": 1793575345,
+   "txs_scanned": 1,
+   "funder": "8FLS8EF2LcDPZjmTqysjmRhjbopywmmFFYwEoRrGjWHa",
+   "fund_sol": 0.01,
+   "fund_ts": 1793575345
+  },
+  "58zyB7Es5qfVp8EUDeZSBE5phyetDAxzv9mfXZuZxamz": {
+   "n_sigs": 954,
+   "complete": true,
+   "first_ts": 1795437575,
+   "txs_scanned": 1,
+   "funder": "86WEneuwUFsiPRqYH1YFtsoxG9Kbwj5eoGLS4xHep7Xp",
+   "fund_sol": 28.0,
+   "fund_ts": 1795437575
+  },
+  "6sX1HMESuqLSGWto9CCmHALeiUzdCmbh9TWYwrMHeCHJ": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1796224968,
+   "old": true
+  },
+  "5FqUo9aBjsp7QeeyN6Vi2ZmF2fjS4H5EU7wnAQwPy17z": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1796587677,
+   "old": true
+  },
+  "timeworn2X1EwMLSzeVhdVTbVSzSCKuibKd2kQ2Lsyn": {
+   "n_sigs": 3000,
+   "complete": false,
+   "first_ts": 1796901818,
+   "old": true
+  },
+  "5bENDKdBgYHtkrjcEgwCz8ic4B7gCXJNAU5R82f8aSnF": {
+   "n_sigs": 12,
+   "complete": true,
+   "first_ts": 1796905473,
+   "txs_scanned": 1,
+   "funder": "cRjr5kyHEL2K3B7ToBc7mA7hPYsreTafVjWQUyfzTVh",
+   "fund_sol": 0.079221807,
+   "fund_ts": 1796905473
+  }
+ },
+ "funders": {
+  "26UiJUV5X4FhJj7VTtPnXhRAV31Phr5rfAizogUFwaGS": {
+   "degree": 1,
+   "n_sigs": 1,
+   "complete": true,
+   "first_ts": 1796906259,
+   "txs_scanned": 1,
+   "funder": "DYrsbzLcJ8K4gpH6RtK379EzvLXnsHLLoyrwA41c7oJr",
+   "fund_sol": 667.544972185,
+   "fund_ts": 1796906259
+  },
+  "6tckHFBpiJ8YgYN8FUskvtvTpXQZ55g5LHeo1kvELoDQ": {
+   "degree": 1000
+  },
+  "86WEneuwUFsiPRqYH1YFtsoxG9Kbwj5eoGLS4xHep7Xp": {
+   "degree": 532,
+   "n_sigs": 532,
+   "complete": true,
+   "first_ts": 1795281879,
+   "txs_scanned": 1,
+   "funder": "B48kNVXs4YK4amkBCH2XokQiv1SeiVQGHDR17xDeKAAn",
+   "fund_sol": 0.5481792,
+   "fund_ts": 1795281879
+  },
+  "8FLS8EF2LcDPZjmTqysjmRhjbopywmmFFYwEoRrGjWHa": {
+   "degree": 485,
+   "n_sigs": 485,
+   "complete": true,
+   "first_ts": 1788474010,
+   "txs_scanned": 1,
+   "funder": "CGs5EUnxF3hDK6mRUc3nPMKK3k43Z223JMCA6vcLAs4M",
+   "fund_sol": 7.71134052,
+   "fund_ts": 1788474010
+  },
+  "8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF": {
+   "degree": 1000
+  },
+  "Biw4eeaiYYYq6xSqEd7GzdwsrrndxA8mqdxfAtG3PTUU": {
+   "degree": 1000
+  },
+  "D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf": {
+   "degree": 1000
+  },
+  "cRjr5kyHEL2K3B7ToBc7mA7hPYsreTafVjWQUyfzTVh": {
+   "degree": 5,
+   "n_sigs": 5,
+   "complete": true,
+   "first_ts": 1796905470,
+   "txs_scanned": 1,
+   "funder": "G7sBsakxZMHsniTZGCr3Cminpim2JZkBeALpKZLxFsbB",
+   "fund_sol": 0.019806701,
+   "fund_ts": 1796905470
+  }
+ },
+ "stats": {
+  "calls": 63,
+  "errors_429": 7,
+  "errors_other": 0,
+  "time": 34.76703763008118,
+  "n_creators": 16,
+  "n_funders": 8,
+  "hop1_seconds": 36.34019184112549,
+  "hop2_seconds": 16.053539991378784
+ }
+}
