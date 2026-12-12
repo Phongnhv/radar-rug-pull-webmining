@@ -89,6 +89,18 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("evaluate_f2b_gnn", py + ["src.evaluate", "--tag", tag, "--suffix", "_f2b_gnn", "--B", "300", "--pairs",
                                    *[f"gbt_graph_k1:{m}" for m in FAIR_GPU],
                                    "gnn_sage_lbl:gnn_sage", "gnn_bwgnn_lbl:gnn_bwgnn"]),
+        # pilot_v3 (đợt 3): mốc 0 gồm mọi lệnh trong giây tạo (khớp đồ thị token–token), A4 bundle, A1 phân vai
+        # sniper, A5 nhóm người mua lặp lại. Chạy với --tag pilot_v3; ghi đè features_*.parquet bằng bản v3.
+        ("features_v3", py + ["src.features.baseline_features", "--t0", "second", "--bundle"]),
+        ("graph_k1_v3", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles", "--suffix", "_v3"]),
+        ("group_feats", py + ["src.features.group_feats", "--start", score_start, "--end", data_end]),
+        ("gbt_k1_v3", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3", *s]),
+        ("gbt_k1_v3_grp", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3", "--extra", "group", *s]),
+        ("gbt_base_grp", py + ["src.models.gbt", "--restrict", "1", "--extra", "group", *s]),
+        ("evaluate_v3", py + ["src.evaluate", "--tag", tag, "--suffix", "_v3", "--B", "300", "--pairs",
+                              "gbt_graph_k1_v3:gbt_baseline", "gbt_graph_k1_v3_grp:gbt_graph_k1_v3",
+                              "gbt_graph_k1_v3_grp:gbt_baseline_grp", "gbt_baseline_grp:gbt_baseline",
+                              *[f"gbt_graph_k1_v3_grp:{m}" for m in ["xgb_graph", "xgb_graph_lbl", "correct_smooth"]]]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -122,7 +134,10 @@ def write_summary(tag: str) -> None:
                         ("label_prop", "F1: label propagation"), ("correct_smooth", "F2a: Correct & Smooth trên GBT"),
                         ("xgb_graph_lbl", "F2b: XGB-Graph + nhãn láng giềng"),
                         ("gnn_sage_lbl", "F2b: GraphSAGE + nhãn láng giềng"),
-                        ("gnn_bwgnn_lbl", "F2b: BWGNN + nhãn láng giềng")]:
+                        ("gnn_bwgnn_lbl", "F2b: BWGNN + nhãn láng giềng"),
+                        ("gbt_graph_k1_v3", "v3: lan điểm k=1 + mốc 0 đủ giây tạo + phân vai sniper (A1) + bundle (A4)"),
+                        ("gbt_graph_k1_v3_grp", "v3 + nhóm người mua lặp lại (A5)"),
+                        ("gbt_baseline_grp", "GBT + nhóm người mua lặp lại (A5), không lan điểm")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue

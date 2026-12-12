@@ -19,7 +19,7 @@ from src.config import CHECKPOINTS, EXPERIMENTS, SPLITS
 from src.models.graph_common import finish, load_nodes
 from src.models.label_feats import known_split, label_prop, rowsum, train_prior
 
-GRID = {"lam": [0.5, 1.0, 4.0], "iters": [1, 2, 3]}
+GRID = {"lam": [0.5, 1.0, 4.0, 16.0, 64.0], "iters": [1, 2, 3]}  # pilot_v2 chọn λ=4 ở biên lưới cũ
 
 
 def run_checkpoint(t: int, splits: dict, preds_name: str) -> dict:

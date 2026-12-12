@@ -29,6 +29,7 @@ import scipy.sparse as sp
 from src.config import duck, CHECKPOINTS, PROC, TRADES_DIR
 from src.data.hf_files import parse_day
 
+SNIPE_S = 2  # A1: sniper = ví giao dịch trong 2 giây đầu
 EARLY_S = 300  # cạnh mua sớm: lệnh trong 5 phút đầu, khớp mốc chấm lớn nhất
 
 
@@ -96,7 +97,8 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 
 
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
-        hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None) -> None:
+        hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None,
+        t0_mode: str = "creator", roles: bool = False) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
@@ -149,15 +151,16 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
         pa, pb = np.searchsorted(p_m, [a, b])
         for t in checkpoints:
             pm, pw, po = p_m[pa:pb], p_w[pa:pb], p_off[pa:pb]
-            if t > 0:
+            if t > 0 or t0_mode == "second":  # pilot_v3: mốc 0 gồm mọi ví giao dịch trong giây tạo
                 msk = po <= t
-                pm, pw = pm[msk], pw[msk]
+                pm, pw, po = pm[msk], pw[msk], po[msk]
             else:
-                pm, pw = pm[:0], pw[:0]
+                pm, pw, po = pm[:0], pw[:0], po[:0]
             # ví tạo luôn có mặt; ví giao dịch đến t (ví tạo nếu có giao dịch thì bị gộp trùng)
             df = pd.DataFrame({"m": np.concatenate([in_win, pm]),
                                "w": np.concatenate([creator_w[in_win], pw]),
-                               "is_cr": np.r_[np.ones(len(in_win), dtype=np.int8), np.zeros(len(pm), dtype=np.int8)]})
+                               "is_cr": np.r_[np.ones(len(in_win), dtype=np.int8), np.zeros(len(pm), dtype=np.int8)],
+                               "off": np.r_[np.zeros(len(in_win), dtype=np.int64), po]})
             df = df.drop_duplicates(["m", "w"])
             df["bad"], df["good"], df["deg"] = bad[df.w], good[df.w], wdeg[df.w]
             df["known"] = (df.deg > 0).astype(np.int8)
@@ -171,6 +174,13 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
             f["g_n_known"] = g.known.sum()
             f["g_buy_bad_mean"], f["g_buy_good_mean"] = buy.bad.mean(), buy.good.mean()
             f["g_buy_known_share"] = buy.known.mean()
+            if roles:
+                # A1: tách vai ví giao dịch: sniper (≤ SNIPE_S giây) và người mua/bán muộn hơn
+                for name, sel in (("snp", df.off <= SNIPE_S), ("late", df.off > SNIPE_S)):
+                    r = df[(df.is_cr == 0) & sel].groupby("m")
+                    f[f"g_{name}_bad_mean"], f[f"g_{name}_good_mean"] = r.bad.mean(), r.good.mean()
+                    f[f"g_{name}_bad_max"], f[f"g_{name}_known_share"] = r.bad.max(), r.known.mean()
+                    f[f"g_{name}_n"] = r.size()
             f["mint"] = mints[f.index]
             outs[t].append(f.reset_index(drop=True))
         if (h // step) % 24 == 0:
@@ -197,9 +207,12 @@ def main() -> None:
     ap.add_argument("--suffix", default="", help="hậu tố tên file, dùng khi thử nhiều tham số")
     ap.add_argument("--shuffle-seeds", type=int, metavar="SEED",
                     help="kiểm tra rò rỉ: xáo trộn kết cục hạt giống giữa các token cùng ngày")
+    ap.add_argument("--t0", choices=["creator", "second"], default="creator",
+                    help="mốc 0: chỉ ví tạo (pilot_v2) hay mọi ví giao dịch trong giây tạo (pilot_v3)")
+    ap.add_argument("--roles", action="store_true", help="A1: thêm điểm gộp riêng cho sniper và người mua muộn")
     a = ap.parse_args()
     run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
-        a.shuffle_seeds)
+        a.shuffle_seeds, a.t0, a.roles)
 
 
 if __name__ == "__main__":

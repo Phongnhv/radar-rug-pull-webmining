@@ -27,11 +27,11 @@ Mỗi đợt là **một lệnh `run_all` với danh sách bước**, chạy n�
 | 2 | Acer | `f1_labelprop`, `f2a_cs`, `f2b_xgb`, `evaluate_fair` | ~45 phút | 70 phút |
 | 2' | Lenovo | `setup_lenovo.ps1` (~15 phút); dựng lại dữ liệu (~30 phút); `f2b_sage`, `f2b_bwgnn`, `evaluate_f2b_gnn` (~40 phút); push chỉ file của mình (`--push-paths`) | ~1,5 giờ | 2 giờ |
 | — | Lenovo (Claude) | Đọc kết quả E và F, viết code nhóm A | 3–5 giờ viết code | — |
-| 3 | Acer | `graph_k1_v3` (A1 phân vai, A2 trọng số, A4 bundle, sửa mốc 0 giây), `gbt_k1_v3`, A5, `evaluate` | ~1 giờ | 90 phút |
+| 3 | Acer | `--tag pilot_v3`: `features_v3` (mốc 0 gồm cả giây tạo + A4 bundle), `graph_k1_v3` (A1 sniper), `group_feats` (A5), GBT các biến thể, XGB-Graph, C&S, `evaluate_v3` | ~45 phút | 70 phút |
 | 4 | Acer + Lenovo | A3: lưới α × ngưỡng hub × cửa sổ (16 cấu hình), chia đôi hai máy, chọn trên val | ~1 giờ mỗi máy | 2 giờ |
 | 5 | Acer | Chạy lại cấu hình tốt nhất 3 seed, `evaluate`, `summary`, `push` | ~30 phút | 45 phút |
 
-Đợt 1, 2 và 2' chạy song song. Đợt 3 chờ kết quả E2 (bundle), E3 (sniper), E4 (nhóm lặp lại), vì các con số đó quyết định giữ hay bỏ A4, A1, A5.
+Đợt 1, 2 và 2' chạy song song. Đợt 3 chờ kết quả E2 (bundle), E3 (sniper), E4 (nhóm lặp lại), vì các con số đó quyết định giữ hay bỏ A4, A1, A5. Kết quả (13/12): E2, E3, E4 đều có tín hiệu rõ, nên giữ cả ba. A2 (suy giảm theo thời gian) để sau vì E6 không thấy trôi. Mốc 0 giây của pilot_v2 chỉ dùng ví tạo trong khi đồ thị token–token của baseline dùng mọi lệnh trong giây tạo: pilot_v3 thống nhất cho mọi mô hình.
 
 ## Cách chạy để không phí token
 

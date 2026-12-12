@@ -73,14 +73,22 @@ def _history_tables(con) -> None:
         """)
 
 
-def build_features(checkpoints: list[int]) -> None:
+def build_features(checkpoints: list[int], t0: str = "creator", bundle: bool = False) -> None:
+    """t0: 'creator' (pilot_v2: mốc 0 chỉ có lệnh của ví tạo) hoặc 'second' (pilot_v3: mọi lệnh trong giây tạo,
+    giống đồ thị token–token của baseline SOTA). bundle: thêm đặc trưng ví khác ví tạo mua trong slot tạo (A4)."""
     con = duck(duckdb.connect())
     _history_tables(con)
     con.execute(f"CREATE TEMP TABLE tr AS SELECT t.* FROM {trades_src()} t "
                 f"SEMI JOIN tok USING (mint) WHERE t.offset_s <= {max(checkpoints)}")
 
     for t in checkpoints:
-        only_creator = "AND t.wallet = k.creator" if t == 0 else ""
+        only_creator = "AND t.wallet = k.creator" if t == 0 and t0 == "creator" else ""
+        bun_sel = ("""count(DISTINCT t.wallet) FILTER (WHERE t.is_buy AND t.wallet <> k.creator AND t.slot = k.slot) AS n_slot_other,
+                   coalesce(sum(t.sol) FILTER (WHERE t.is_buy AND t.wallet <> k.creator AND t.slot = k.slot), 0) AS slot_other_sol,
+                   (count(*) FILTER (WHERE t.is_buy AND t.wallet = k.creator AND t.slot = k.slot) > 0)::INT AS dev_buy_slot,
+                   """ if bundle else "")
+        bun_out = (", coalesce(b.n_slot_other, 0) AS n_slot_other, coalesce(b.slot_other_sol, 0) AS slot_other_sol, "
+                   "coalesce(b.dev_buy_slot, 0) AS dev_buy_slot" if bundle else "")
         con.execute("DROP TABLE IF EXISTS beh")
         con.execute(f"""
             CREATE TEMP TABLE beh AS
@@ -99,7 +107,7 @@ def build_features(checkpoints: list[int]) -> None:
                    max(t.real_sol) AS real_sol_max,
                    (count(*) FILTER (WHERE NOT t.is_buy AND t.real_sol < {DRAIN_SOL}) > 0)::INT AS drained_now,
                    min(t.offset_s) FILTER (WHERE t.wallet <> k.creator) AS first_other_offset,
-                   max(t.sol) FILTER (WHERE t.is_buy) AS max_buy_sol
+                   {bun_sel}max(t.sol) FILTER (WHERE t.is_buy) AS max_buy_sol
             FROM tr t JOIN tok k USING (mint)
             WHERE t.offset_s <= {t} {only_creator}
             GROUP BY t.mint
@@ -127,7 +135,7 @@ def build_features(checkpoints: list[int]) -> None:
                    coalesce(b.cr_sold, 0) AS cr_sold,
                    coalesce(b.real_sol_now, 0) AS real_sol_now, coalesce(b.real_sol_max, 0) AS real_sol_max,
                    coalesce(b.drained_now, 0) AS drained_now,
-                   b.first_other_offset, b.max_buy_sol
+                   b.first_other_offset, b.max_buy_sol{bun_out}
             FROM tok k
             JOIN cr USING (mint)
             LEFT JOIN h_cr hc USING (mint)
@@ -142,8 +150,11 @@ def build_features(checkpoints: list[int]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoints", type=int, nargs="+", default=CHECKPOINTS)
+    ap.add_argument("--t0", choices=["creator", "second"], default="creator",
+                    help="mốc 0: chỉ lệnh ví tạo (pilot_v2) hay mọi lệnh trong giây tạo (pilot_v3)")
+    ap.add_argument("--bundle", action="store_true", help="thêm đặc trưng bundle trong slot tạo (A4)")
     a = ap.parse_args()
-    build_features(a.checkpoints)
+    build_features(a.checkpoints, a.t0, a.bundle)
 
 
 if __name__ == "__main__":
