@@ -10,4 +10,9 @@ $env:PYTHONIOENCODING = "utf-8"
 New-Item -ItemType Directory -Force data | Out-Null
 git pull --rebase --autostash
 python -m pip install -q -r requirements.txt
-python -u -m src.run_all @args *>&1 | Tee-Object -FilePath data\run_all.log -Append
+# Ghi log UTF-8 (Tee-Object của PowerShell 5.1 ghi UTF-16, làm lẫn mã hóa trong log)
+python -u -m src.run_all @args 2>&1 | ForEach-Object {
+    $line = "$_"
+    Write-Output $line
+    Add-Content -Path data\run_all.log -Value $line -Encoding UTF8
+}
