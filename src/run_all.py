@@ -66,6 +66,11 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("evaluate_sota", py + ["src.evaluate", "--tag", tag, "--suffix", "_sota", "--B", "300", "--pairs",
                                 *[f"{m}:gbt_baseline" for m in SOTA],
                                 *[f"gbt_graph_k1:{m}" for m in SOTA]]),
+        # F3: kiểm tra rò rỉ bằng kết cục hạt giống bị xáo trộn
+        ("f3_graph", py + ["src.graph.propagate", "--k", "1", *g, "--shuffle-seeds", "0", "--suffix", "_shuf"]),
+        ("f3_gbt", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_shuf", *s]),
+        ("f3_eval", py + ["src.evaluate", "--tag", tag, "--suffix", "_f3", "--pairs",
+                          "gbt_graph_k1_shuf:gbt_baseline", "gbt_graph_k1:gbt_graph_k1_shuf"]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -88,7 +93,8 @@ def write_summary(tag: str) -> None:
     rows, splits = [], SPLITS
     for name, label in [("gbt_baseline", "GBT (không đồ thị)"), ("gbt_graph_k1", "GBT + lan điểm k=1 (bài)"),
                         ("gbt_graph_k2", "GBT + lan điểm k=2 (bài)"), ("xgb_graph", "XGB-Graph"),
-                        ("gnn_sage", "GraphSAGE"), ("gnn_bwgnn", "BWGNN")]:
+                        ("gnn_sage", "GraphSAGE"), ("gnn_bwgnn", "BWGNN"),
+                        ("gbt_graph_k1_shuf", "Kiểm tra rò rỉ: lan điểm k=1 với kết cục xáo trộn")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue

@@ -11,6 +11,10 @@ Lan k bước có restart (giống personalized PageRank cắt ở k bước):
 Chấm token tạo trong [h, h + step) ở mốc t: gộp điểm của ví tạo và các ví giao dịch đến t
 (ở mốc 0 chỉ có ví tạo). Snapshot chỉ chứa thông tin trước h nên không rò rỉ tương lai.
 
+Kiểm tra rò rỉ (--shuffle-seeds): xáo trộn kết cục giữa các token tạo cùng ngày. Mỗi token nhận
+(rug, lên sàn, sống sót) cùng độ trễ so với lúc tạo của một token khác cùng ngày. Số hạt giống và
+phân bố thời gian giữ nguyên, nhưng gắn sai token. Nếu không rò rỉ, đặc trưng lan điểm phải mất tác dụng.
+
 Ví dụ:
     python -m src.graph.propagate --k 2 --start 2026-08-13 --end 2026-08-18
 """
@@ -92,7 +96,7 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 
 
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
-        hub_max: int, checkpoints: list[int], suffix: str = "") -> None:
+        hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
@@ -106,6 +110,17 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
     good_ts = np.minimum(fl("graduated_ts"),
                          np.where((tok.label == 1) & ~tok.exclude.astype(bool), fl("outcome_ts"), np.inf))
     created = tok.created_ts.astype("int64").to_numpy()
+    if shuffle_seed is not None:
+        # Hoán vị kết cục (dưới dạng độ trễ so với lúc tạo) trong từng ngày tạo
+        rng = np.random.default_rng(shuffle_seed)
+        day = created // 86400
+        perm = np.arange(nM)
+        for d in np.unique(day):
+            idx = np.where(day == d)[0]
+            perm[idx] = rng.permutation(idx)
+        rug_ts = created + (rug_ts - created)[perm]
+        good_ts = created + (good_ts - created)[perm]
+        print(f"KIỂM TRA RÒ RỈ: đã xáo trộn kết cục trong từng ngày (seed {shuffle_seed})", flush=True)
     creator_w = tok.creator_w.to_numpy()
     mints = tok.mint.to_numpy()
 
@@ -180,8 +195,11 @@ def main() -> None:
     ap.add_argument("--hub-max", type=int, default=2000, help="bỏ ví có độ lớn hơn ngưỡng này")
     ap.add_argument("--checkpoints", type=int, nargs="+", default=CHECKPOINTS)
     ap.add_argument("--suffix", default="", help="hậu tố tên file, dùng khi thử nhiều tham số")
+    ap.add_argument("--shuffle-seeds", type=int, metavar="SEED",
+                    help="kiểm tra rò rỉ: xáo trộn kết cục hạt giống giữa các token cùng ngày")
     a = ap.parse_args()
-    run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix)
+    run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
+        a.shuffle_seeds)
 
 
 if __name__ == "__main__":

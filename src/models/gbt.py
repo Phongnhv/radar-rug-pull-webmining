@@ -55,13 +55,14 @@ def fit_select(tr, va, cols, seed=0, params=None):
 
 
 def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = None,
-                   restrict_k: int | None = None, preds_name: str | None = None) -> dict:
+                   restrict_k: int | None = None, preds_name: str | None = None,
+                   graph_suffix: str = "") -> dict:
     df = pd.read_parquet(PROC / f"features_{t}s.parquet")
     df = df[~df.exclude].copy()
     # restrict_k: chỉ giữ token có đặc trưng đồ thị (để baseline và bản có đồ thị chấm trên cùng tập)
     k_rows = graph_k or restrict_k
     if k_rows:
-        g = pd.read_parquet(PROC / f"graph_feats_{t}s_k{k_rows}.parquet")
+        g = pd.read_parquet(PROC / f"graph_feats_{t}s_k{k_rows}{graph_suffix if graph_k else ''}.parquet")
         df = df.merge(g if graph_k else g[["mint"]], on="mint", how="inner")
     return fit_report(df, t, splits, seeds, preds_name)
 
@@ -108,11 +109,12 @@ def main() -> None:
     ap.add_argument("--graph", type=int, metavar="K", help="thêm đặc trưng lan điểm k bước")
     ap.add_argument("--restrict", type=int, metavar="K",
                     help="không thêm đặc trưng đồ thị, nhưng chỉ dùng các token có graph_feats_k{K}")
+    ap.add_argument("--graph-suffix", default="", help="hậu tố file đặc trưng đồ thị, vd _shuf (kiểm tra rò rỉ)")
     a = ap.parse_args()
     splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
     EXPERIMENTS.mkdir(exist_ok=True)
-    name = f"gbt_graph_k{a.graph}" if a.graph else "gbt_baseline"
-    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict, f"{name}_{a.tag}")
+    name = f"gbt_graph_k{a.graph}{a.graph_suffix}" if a.graph else "gbt_baseline"
+    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict, f"{name}_{a.tag}", a.graph_suffix)
                for t in a.checkpoints]
     out = EXPERIMENTS / f"{name}_{a.tag}.json"
     out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
