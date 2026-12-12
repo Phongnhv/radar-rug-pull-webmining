@@ -42,8 +42,8 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
     s = ["--seeds", *seeds, "--tag", tag,
          "--train", *sp["train"], "--val", *sp["val"], "--test", *sp["test"]]
     return [
-        ("data", py + ["src.data.build_tables", "--start", DATA_START, "--end", DATA_END]),
-        ("labels", py + ["src.data.labels", "--start", DATA_START, "--end", DATA_END]),
+        ("data", py + ["src.data.build_tables", "--start", data_start, "--end", data_end]),
+        ("labels", py + ["src.data.labels", "--start", data_start, "--end", data_end]),
         ("features", py + ["src.features.baseline_features"]),
         ("graph_k1", py + ["src.graph.propagate", "--k", "1", *g]),
         ("graph_k2", py + ["src.graph.propagate", "--k", "2", *g]),
