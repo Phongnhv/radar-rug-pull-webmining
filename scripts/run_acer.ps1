@@ -3,7 +3,9 @@
 # Bị ngắt thì chạy lại đúng lệnh này: các bước đã xong sẽ được bỏ qua.
 $ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
-$env:DUCKDB_MEMORY_LIMIT = "3GB"
+# Giữ giá trị đã đặt sẵn nếu có; mặc định 4GB RAM, 4 luồng cho DuckDB
+if (-not $env:DUCKDB_MEMORY_LIMIT) { $env:DUCKDB_MEMORY_LIMIT = "4GB" }
+if (-not $env:DUCKDB_THREADS) { $env:DUCKDB_THREADS = "4" }
 $env:PYTHONIOENCODING = "utf-8"
 New-Item -ItemType Directory -Force data | Out-Null
 git pull --rebase --autostash

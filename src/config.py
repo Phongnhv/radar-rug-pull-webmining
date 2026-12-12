@@ -41,7 +41,7 @@ SPLITS = {
     "test": ("2026-09-11", "2026-10-07"),
 }
 
-# Giới hạn RAM cho DuckDB (máy ít RAM: đặt biến môi trường DUCKDB_MEMORY_LIMIT=3GB).
+# Giới hạn RAM cho DuckDB (máy ít RAM: đặt DUCKDB_MEMORY_LIMIT=4GB, DUCKDB_THREADS=4).
 # DuckDB sẽ ghi tạm ra đĩa khi vượt giới hạn.
 DUCKDB_MEMORY_LIMIT = os.environ.get("DUCKDB_MEMORY_LIMIT")
 
@@ -49,6 +49,8 @@ DUCKDB_MEMORY_LIMIT = os.environ.get("DUCKDB_MEMORY_LIMIT")
 def duck(con):
     """Áp cấu hình chung cho một kết nối DuckDB."""
     con.execute("SET TimeZone='UTC'")
+    if threads := os.environ.get("DUCKDB_THREADS"):
+        con.execute(f"SET threads={int(threads)}")
     if DUCKDB_MEMORY_LIMIT:
         con.execute(f"SET memory_limit='{DUCKDB_MEMORY_LIMIT}'")
         (DATA / "duckdb_tmp").mkdir(parents=True, exist_ok=True)

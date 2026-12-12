@@ -33,16 +33,20 @@ def load(t_lo: int, t_hi: int):
 
     Token được đánh số m theo thứ tự thời gian tạo; cạnh được sắp theo thời gian.
     """
-    con = duck(duckdb.connect())
+    # Bảng trung gian ghi vào file DuckDB trên đĩa (bảng TEMP nằm trong RAM, dễ hết bộ nhớ ở máy ít RAM)
+    db = PROC.parent / "propagate_work.duckdb"
+    db.unlink(missing_ok=True)
+    con = duck(duckdb.connect(str(db)))
     tokens = (PROC / "tokens.parquet").as_posix()
     trades = (TRADES_DIR / "*.parquet").as_posix()
     con.execute(f"""
-        CREATE TEMP TABLE tk AS
-        SELECT (row_number() OVER (ORDER BY created_ts, slot, tx_index) - 1)::INT AS m, *
+        CREATE TABLE tk AS
+        SELECT (row_number() OVER (ORDER BY created_ts, slot, tx_index) - 1)::INT AS m,
+               mint, creator, created_ts, rug_ts, label, exclude, outcome_ts, grad_5s, graduated_ts
         FROM '{tokens}' WHERE created_ts < {t_hi}
     """)
     con.execute(f"""
-        CREATE TEMP TABLE e AS
+        CREATE TABLE e AS
         SELECT wallet, mint, min(ts) AS ts, min(offset_s) AS offset_s
         FROM (
             SELECT t.wallet, t.mint, t.ts, t.offset_s FROM read_parquet('{trades}') t
@@ -52,7 +56,7 @@ def load(t_lo: int, t_hi: int):
         ) GROUP BY wallet, mint
     """)
     con.execute("""
-        CREATE TEMP TABLE wl AS
+        CREATE TABLE wl AS
         SELECT wallet, (row_number() OVER () - 1)::INT AS w
         FROM (SELECT wallet FROM e UNION SELECT creator FROM tk)
     """)
@@ -67,6 +71,8 @@ def load(t_lo: int, t_hi: int):
         FROM tk JOIN wl ON wl.wallet = tk.creator ORDER BY tk.m
     """).df()
     n_wallets = con.execute("SELECT count(*) FROM wl").fetchone()[0]
+    con.close()
+    db.unlink(missing_ok=True)
     return tok, edges, n_wallets
 
 
