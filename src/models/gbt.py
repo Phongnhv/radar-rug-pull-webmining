@@ -36,16 +36,21 @@ def feature_cols(df: pd.DataFrame, extra_drop=()) -> list[str]:
     return [c for c in df.columns if c not in set(ID_COLS) | set(extra_drop)]
 
 
-def fit_select(tr, va, cols, seed=0):
+def _fit(tr, cols, params, seed):
+    m = HistGradientBoostingClassifier(max_iter=400, early_stopping=True, validation_fraction=0.1,
+                                       n_iter_no_change=30, random_state=seed, **params)
+    return m.fit(tr[cols], tr.label)
+
+
+def fit_select(tr, va, cols, seed=0, params=None):
+    """Chọn tham số trên val (chỉ làm một lần, với seed đầu); các seed sau dùng lại tham số đó."""
+    grid = [params] if params else [dict(zip(GRID.keys(), v)) for v in itertools.product(*GRID.values())]
     best = None
-    for vals in itertools.product(*GRID.values()):
-        params = dict(zip(GRID.keys(), vals))
-        m = HistGradientBoostingClassifier(max_iter=400, early_stopping=True, validation_fraction=0.1,
-                                           n_iter_no_change=30, random_state=seed, **params)
-        m.fit(tr[cols], tr.label)
+    for pr in grid:
+        m = _fit(tr, cols, pr, seed)
         ap = average_precision_score(va.label, m.predict_proba(va[cols])[:, 1])
         if best is None or ap > best[0]:
-            best = (ap, params, m)
+            best = (ap, pr, m)
     return best
 
 
@@ -60,9 +65,9 @@ def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = 
         df = df.merge(g if graph_k else g[["mint"]], on="mint", how="inner")
     parts = split(df, splits)
     cols = feature_cols(df)
-    runs = []
+    runs, params = [], None
     for seed in seeds:
-        ap_val, params, m = fit_select(parts["train"], parts["val"], cols, seed)
+        ap_val, params, m = fit_select(parts["train"], parts["val"], cols, seed, params)
         for k in ("val", "test"):
             parts[k]["score"] = m.predict_proba(parts[k][cols])[:, 1]
         thr = best_threshold(parts["val"].label.values, parts["val"].score.values)

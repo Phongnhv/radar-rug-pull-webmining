@@ -28,92 +28,116 @@ from src.data.hf_files import parse_day
 EARLY_S = 300  # cạnh mua sớm: lệnh trong 5 phút đầu, khớp mốc chấm lớn nhất
 
 
-def load_edges(t_lo: int, t_hi: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+def load(t_lo: int, t_hi: int):
+    """Mã hóa ví và token thành số nguyên ngay trong DuckDB để tiết kiệm RAM.
+
+    Token được đánh số m theo thứ tự thời gian tạo; cạnh được sắp theo thời gian.
+    """
     con = duck(duckdb.connect())
     tokens = (PROC / "tokens.parquet").as_posix()
     trades = (TRADES_DIR / "*.parquet").as_posix()
-    tok = con.execute(f"""
-        SELECT mint, creator, created_ts, rug_ts, label, exclude, outcome_ts,
-               CASE WHEN grad_5s THEN NULL ELSE graduated_ts END AS graduated_ts
+    con.execute(f"""
+        CREATE TEMP TABLE tk AS
+        SELECT (row_number() OVER (ORDER BY created_ts, slot, tx_index) - 1)::INT AS m, *
         FROM '{tokens}' WHERE created_ts < {t_hi}
-    """).df()
-    edges = con.execute(f"""
+    """)
+    con.execute(f"""
+        CREATE TEMP TABLE e AS
         SELECT wallet, mint, min(ts) AS ts, min(offset_s) AS offset_s
         FROM (
             SELECT t.wallet, t.mint, t.ts, t.offset_s FROM read_parquet('{trades}') t
             WHERE t.offset_s <= {EARLY_S} AND t.ts < {t_hi} AND t.ts >= {t_lo}
             UNION ALL
-            SELECT creator, mint, created_ts, 0 FROM '{tokens}'
-            WHERE created_ts < {t_hi} AND created_ts >= {t_lo}
+            SELECT creator, mint, created_ts, 0 FROM tk WHERE created_ts >= {t_lo}
         ) GROUP BY wallet, mint
+    """)
+    con.execute("""
+        CREATE TEMP TABLE wl AS
+        SELECT wallet, (row_number() OVER () - 1)::INT AS w
+        FROM (SELECT wallet FROM e UNION SELECT creator FROM tk)
+    """)
+    edges = con.execute("""
+        SELECT wl.w, tk.m, e.ts, e.offset_s::INT AS offset_s
+        FROM e JOIN tk USING (mint) JOIN wl USING (wallet) ORDER BY e.ts
+    """).fetchnumpy()
+    tok = con.execute("""
+        SELECT tk.m, tk.mint, tk.created_ts, tk.rug_ts, tk.label, tk.exclude, tk.outcome_ts,
+               CASE WHEN tk.grad_5s THEN NULL ELSE tk.graduated_ts END AS graduated_ts,
+               wl.w AS creator_w
+        FROM tk JOIN wl ON wl.wallet = tk.creator ORDER BY tk.m
     """).df()
-    return tok, edges
+    n_wallets = con.execute("SELECT count(*) FROM wl").fetchone()[0]
+    return tok, edges, n_wallets
 
 
 def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.ndarray:
     """B: ví x token (nhị phân). Trả về điểm của ví."""
     dw = np.asarray(B.sum(1)).ravel()
-    dt = np.asarray(B.sum(0)).ravel()
     Pw = sp.diags(1.0 / np.maximum(dw, 1)) @ B
-    Pt = sp.diags(1.0 / np.maximum(dt, 1)) @ B.T.tocsr()
     tok = seed.astype(float)
-    for _ in range(k - 1):
-        tok = alpha * seed + (1 - alpha) * (Pt @ (Pw @ tok))
+    if k > 1:
+        dt = np.asarray(B.sum(0)).ravel()
+        Pt = sp.diags(1.0 / np.maximum(dt, 1)) @ B.T.tocsr()
+        for _ in range(k - 1):
+            tok = alpha * seed + (1 - alpha) * (Pt @ (Pw @ tok))
     return Pw @ tok
 
 
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
-        hub_max: int, checkpoints: list[int]) -> None:
+        hub_max: int, checkpoints: list[int], suffix: str = "") -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
-    tok, edges = load_edges(s - window, e)
-    print(f"đã nạp {len(tok):,} token, {len(edges):,} cạnh ({time.time() - t0:.0f}s)")
+    tok, ed, nW = load(s - window, e)
+    nM = len(tok)
+    print(f"đã nạp {nM:,} token, {len(ed['w']):,} cạnh, {nW:,} ví ({time.time() - t0:.0f}s)", flush=True)
 
-    w_codes, w_index = pd.factorize(edges.wallet)
-    m_index = pd.Index(tok.mint)
-    edges["w"] = w_codes
-    edges["m"] = m_index.get_indexer(edges.mint)
-    edges = edges[edges.m >= 0]
-    nW, nM = len(w_index), len(m_index)
+    e_w, e_m, e_ts, e_off = ed["w"], ed["m"], ed["ts"], ed["offset_s"]
     fl = lambda c: tok[c].astype("float64").fillna(np.inf).to_numpy()
     rug_ts = fl("rug_ts")
     good_ts = np.minimum(fl("graduated_ts"),
                          np.where((tok.label == 1) & ~tok.exclude.astype(bool), fl("outcome_ts"), np.inf))
     created = tok.created_ts.astype("int64").to_numpy()
+    creator_w = tok.creator_w.to_numpy()
+    mints = tok.mint.to_numpy()
 
-    # cặp (token được chấm, ví) cho từng mốc
-    score_mask = (created >= s) & (created < e)
-    tok_s = tok[score_mask]
-    pairs = edges[edges.mint.isin(tok_s.mint)][["m", "w", "offset_s", "mint"]]
-    cr_w = pd.Series(w_index.get_indexer(tok.creator), index=tok.index)
+    # Cạnh của các token được chấm, sắp theo m để cắt nhanh bằng searchsorted
+    sel = (created[e_m] >= s) & (created[e_m] < e)
+    order = np.argsort(e_m[sel], kind="stable")
+    p_m, p_w, p_off = e_m[sel][order], e_w[sel][order], e_off[sel][order]
 
     outs = {t: [] for t in checkpoints}
     for h in range(s - s % step, e, step):
-        sel = (edges.ts.to_numpy() < h) & (edges.ts.to_numpy() >= h - window)
-        es = edges[sel]
-        deg = np.bincount(es.w.values, minlength=nW)
-        es = es[deg[es.w.values] <= hub_max]
-        B = sp.csr_matrix((np.ones(len(es)), (es.w.values, es.m.values)), shape=(nW, nM))
-        B.data[:] = 1.0
+        a, b = np.searchsorted(created, [max(h, s), min(h + step, e)])
+        if a >= b:
+            continue
+        lo, hi = np.searchsorted(e_ts, [h - window, h])
+        w, m = e_w[lo:hi], e_m[lo:hi]
+        deg = np.bincount(w, minlength=nW)
+        keep = deg[w] <= hub_max
+        w, m = w[keep], m[keep]
+        B = sp.csr_matrix((np.ones(len(w)), (w, m)), shape=(nW, nM))
+        B.data[:] = 1.0  # cạnh trùng -> 1
         bad = propagate(B, (rug_ts < h).astype(float), k, alpha)
         good = propagate(B, (good_ts < h).astype(float), k, alpha)
         wdeg = np.asarray(B.sum(1)).ravel()
 
-        in_win = np.where((created >= h) & (created < h + step) & score_mask)[0]
-        if len(in_win) == 0:
-            continue
+        in_win = np.arange(a, b)
+        pa, pb = np.searchsorted(p_m, [a, b])
         for t in checkpoints:
-            p = pairs[pairs.m.isin(in_win)]
-            p = p[p.offset_s <= t] if t > 0 else p.iloc[0:0]
-            cw = cr_w.values[in_win]
-            # ví tạo luôn có mặt; ví giao dịch đến t (bỏ ví tạo để không đếm hai lần)
-            df = pd.DataFrame({"m": np.concatenate([in_win, p.m.values]),
-                               "w": np.concatenate([cw, p.w.values]),
-                               "is_cr": np.r_[np.ones(len(in_win)), np.zeros(len(p))]})
+            pm, pw, po = p_m[pa:pb], p_w[pa:pb], p_off[pa:pb]
+            if t > 0:
+                msk = po <= t
+                pm, pw = pm[msk], pw[msk]
+            else:
+                pm, pw = pm[:0], pw[:0]
+            # ví tạo luôn có mặt; ví giao dịch đến t (ví tạo nếu có giao dịch thì bị gộp trùng)
+            df = pd.DataFrame({"m": np.concatenate([in_win, pm]),
+                               "w": np.concatenate([creator_w[in_win], pw]),
+                               "is_cr": np.r_[np.ones(len(in_win), dtype=np.int8), np.zeros(len(pm), dtype=np.int8)]})
             df = df.drop_duplicates(["m", "w"])
             df["bad"], df["good"], df["deg"] = bad[df.w], good[df.w], wdeg[df.w]
-            df["known"] = (df.deg > 0).astype(int)
+            df["known"] = (df.deg > 0).astype(np.int8)
             g = df.groupby("m")
             buy = df[df.is_cr == 0].groupby("m")
             cr = df[df.is_cr == 1].set_index("m")
@@ -124,13 +148,14 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
             f["g_n_known"] = g.known.sum()
             f["g_buy_bad_mean"], f["g_buy_good_mean"] = buy.bad.mean(), buy.good.mean()
             f["g_buy_known_share"] = buy.known.mean()
-            f["mint"] = m_index[f.index]
+            f["mint"] = mints[f.index]
             outs[t].append(f.reset_index(drop=True))
-        print(f"  snapshot {pd.to_datetime(h, unit='s')}: {len(es):,} cạnh, chấm {len(in_win):,} token",
-              flush=True)
+        if (h // step) % 24 == 0:
+            print(f"  snapshot {pd.to_datetime(h, unit='s')}: {len(w):,} cạnh, "
+                  f"{time.time() - t0:.0f}s", flush=True)
 
     for t in checkpoints:
-        out = PROC / f"graph_feats_{t}s_k{k}.parquet"
+        out = PROC / f"graph_feats_{t}s_k{k}{suffix}.parquet"
         pd.concat(outs[t], ignore_index=True).to_parquet(out, index=False)
         print(f"-> {out.name}")
     print(f"xong trong {time.time() - t0:.0f}s")
@@ -146,8 +171,9 @@ def main() -> None:
     ap.add_argument("--step-hours", type=float, default=1)
     ap.add_argument("--hub-max", type=int, default=2000, help="bỏ ví có độ lớn hơn ngưỡng này")
     ap.add_argument("--checkpoints", type=int, nargs="+", default=CHECKPOINTS)
+    ap.add_argument("--suffix", default="", help="hậu tố tên file, dùng khi thử nhiều tham số")
     a = ap.parse_args()
-    run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints)
+    run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix)
 
 
 if __name__ == "__main__":

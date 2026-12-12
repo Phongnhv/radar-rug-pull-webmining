@@ -188,3 +188,21 @@ Việc tiếp theo:
 1. Chạy `build_tables` cho toàn bộ 15/8–7/10 (khoảng 10 GB sau khi lọc).
 2. Tăng tốc `propagate.py`: hiện mất khoảng 5 phút cho mỗi 6 ngày với snapshot theo giờ.
 3. Chọn tham số trên val, chạy 3 seed.
+
+### Chạy toàn bộ trên máy Acer
+
+Một lệnh chạy hết các bước, bị ngắt thì chạy lại đúng lệnh đó, các bước đã xong được bỏ qua:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_acer.ps1
+```
+
+| Bước | Ước tính trên Acer |
+|---|---|
+| Lấy dữ liệu HF 10/8–6/10 (~120 file trade, ~10 GB sau khi lọc) | 30–60 phút |
+| Nhãn, đặc trưng 4 mốc | 20–40 phút |
+| Lan điểm k=1, k=2 | 1–1,5 giờ |
+| GBT: baseline, + k=1, + k=2; 4 mốc, 3 seed | 1,5–3 giờ |
+| Bảng kết quả, đẩy `experiments/` lên GitHub | vài phút |
+
+Tổng cộng khoảng 4–6 giờ. Giới hạn DuckDB 3 GB RAM; giữ nguyên scoring daemon CADRE trong WSL. Kết quả nằm ở `experiments/summary_full.md`.

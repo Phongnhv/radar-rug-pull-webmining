@@ -1,0 +1,144 @@
+"""Chạy toàn bộ thí nghiệm liên tục, tự chạy tiếp từ bước dở dang nếu bị ngắt.
+
+Các bước (mỗi bước chạy trong một tiến trình riêng để giải phóng RAM sau khi xong):
+  1. data      : lấy dữ liệu từ HF (file trade nào đã có thì bỏ qua)
+  2. labels    : nhãn và thời điểm kết cục
+  3. features  : đặc trưng baseline ở 4 mốc
+  4. graph_k1  : lan điểm 1 bước
+  5. graph_k2  : lan điểm 2 bước
+  6. gbt_base  : GBT không đồ thị (cùng tập token với bản có đồ thị)
+  7. gbt_k1    : GBT + lan điểm k=1
+  8. gbt_k2    : GBT + lan điểm k=2
+  9. summary   : bảng kết quả experiments/summary_<tag>.md
+ 10. push      : commit kết quả (experiments/) và đẩy lên GitHub
+
+Bước đã xong được đánh dấu trong data/run_state/. Chạy lại cùng lệnh để tiếp tục.
+
+Ví dụ:
+    python -m src.run_all                    # toàn bộ
+    python -m src.run_all --from graph_k1    # chạy lại từ bước lan điểm
+    python -m src.run_all --only summary push
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+
+from src.config import DATA, EXPERIMENTS, ROOT, SPLITS
+
+DATA_START = "2026-08-10"            # lấy thêm 5 ngày trước train để có lịch sử ví tạo
+DATA_END = SPLITS["test"][1]          # ngày tạo token cuối (không gồm)
+SCORE_START = SPLITS["train"][0]
+STATE = DATA / "run_state"
+
+
+def steps(tag: str, seeds: list[str]) -> list[tuple[str, list[str]]]:
+    py = [sys.executable, "-u", "-m"]
+    g = ["--start", SCORE_START, "--end", DATA_END, "--window-days", "7"]
+    s = ["--seeds", *seeds, "--tag", tag]
+    return [
+        ("data", py + ["src.data.build_tables", "--start", DATA_START, "--end", DATA_END]),
+        ("labels", py + ["src.data.labels", "--start", DATA_START, "--end", DATA_END]),
+        ("features", py + ["src.features.baseline_features"]),
+        ("graph_k1", py + ["src.graph.propagate", "--k", "1", *g]),
+        ("graph_k2", py + ["src.graph.propagate", "--k", "2", *g]),
+        ("gbt_base", py + ["src.models.gbt", "--restrict", "1", *s]),
+        ("gbt_k1", py + ["src.models.gbt", "--graph", "1", *s]),
+        ("gbt_k2", py + ["src.models.gbt", "--graph", "2", *s]),
+        ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
+        ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
+    ]
+
+
+def push(tag: str) -> None:
+    def git(*a):
+        return subprocess.run(["git", "-C", str(ROOT), *a], check=True)
+    git("pull", "--rebase", "--autostash")
+    git("add", "experiments")
+    if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode == 0:
+        print("không có kết quả mới để commit")
+        return
+    git("commit", "-m", f"Kết quả thí nghiệm ({tag})",
+        "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+    git("push")
+
+
+def write_summary(tag: str) -> None:
+    rows, splits = [], SPLITS
+    for name, label in [("gbt_baseline", "GBT (không đồ thị)"), ("gbt_graph_k1", "GBT + lan điểm k=1"),
+                        ("gbt_graph_k2", "GBT + lan điểm k=2")]:
+        f = EXPERIMENTS / f"{name}_{tag}.json"
+        if not f.exists():
+            continue
+        js = json.loads(f.read_text(encoding="utf-8"))
+        splits = js["splits"]
+        for r in js["results"]:
+            s = r["test_summary"]
+            rows.append((r["checkpoint_s"], label, s, r["sizes"]["test"]))
+    rows.sort(key=lambda x: (x[0], x[1]))
+    fm = lambda v: f"{v[0]:.3f} ± {v[1]:.3f}"
+    lines = [f"# Kết quả ({tag})", "",
+             f"Chia dữ liệu: train {splits['train']}, val {splits['val']}, test {splits['test']}. "
+             "Trung bình ± độ lệch qua các seed. Cold = token có ví tạo chưa từng tạo token nào trước đó.", "",
+             "| Mốc | Mô hình | PR-AUC | MCC | PR-AUC (cold) | MCC (cold) | n test | tỉ lệ dương |",
+             "|---|---|---|---|---|---|---|---|"]
+    for t, label, s, sz in rows:
+        lines.append(f"| {t} s | {label} | {fm(s['all']['pr_auc'])} | {fm(s['all']['mcc'])} | "
+                     f"{fm(s['cold_start']['pr_auc'])} | {fm(s['cold_start']['mcc'])} | {sz['n']:,} | "
+                     f"{sz['pos_rate']:.3f} |")
+    out = EXPERIMENTS / f"summary_{tag}.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(out.read_text(encoding="utf-8"))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="full")
+    ap.add_argument("--seeds", nargs="+", default=["0", "1", "2"])
+    ap.add_argument("--from", dest="start_from", help="chạy lại từ bước này (bỏ dấu đã xong của các bước sau)")
+    ap.add_argument("--only", nargs="+", help="chỉ chạy các bước này")
+    ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--write-summary", action="store_true", help=argparse.SUPPRESS)
+    a = ap.parse_args()
+    if a.write_summary:
+        write_summary(a.tag)
+        return
+
+    STATE.mkdir(parents=True, exist_ok=True)
+    plan = steps(a.tag, a.seeds)
+    names = [n for n, _ in plan]
+    if a.start_from:
+        for n in names[names.index(a.start_from):]:
+            (STATE / f"{n}_{a.tag}.done").unlink(missing_ok=True)
+
+    t_all = time.time()
+    for name, cmd in plan:
+        done = STATE / f"{name}_{a.tag}.done"
+        if a.only and name not in a.only:
+            continue
+        if done.exists() and not a.only:
+            print(f"[{name}] đã xong, bỏ qua", flush=True)
+            continue
+        print(f"\n===== [{name}] bắt đầu {time.strftime('%H:%M:%S')} =====", flush=True)
+        t0 = time.time()
+        for attempt in range(1, a.retries + 1):
+            try:
+                if name == "push":
+                    push(a.tag)
+                else:
+                    subprocess.run(cmd, cwd=ROOT, check=True)
+                break
+            except subprocess.CalledProcessError as err:
+                print(f"[{name}] lỗi (lần {attempt}/{a.retries}): {err}", flush=True)
+                if attempt == a.retries:
+                    print(f"[{name}] DỪNG. Sửa lỗi rồi chạy lại cùng lệnh để tiếp tục.", flush=True)
+                    sys.exit(1)
+                time.sleep(30 * attempt)
+        done.write_text(time.strftime("%Y-%m-%d %H:%M:%S"))
+        print(f"===== [{name}] xong sau {(time.time() - t0) / 60:.1f} phút =====", flush=True)
+    print(f"\nTOÀN BỘ XONG sau {(time.time() - t_all) / 60:.1f} phút", flush=True)
+
+
+if __name__ == "__main__":
+    main()
