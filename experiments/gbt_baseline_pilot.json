@@ -1,0 +1,830 @@
+{
+  "splits": {
+    "train": [
+      "2026-08-15",
+      "2026-08-22"
+    ],
+    "val": [
+      "2026-08-22",
+      "2026-08-24"
+    ],
+    "test": [
+      "2026-08-24",
+      "2026-08-28"
+    ]
+  },
+  "results": [
+    {
+      "checkpoint_s": 0,
+      "features": [
+        "cr_prev_all",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.21224250267089997
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.22780706637414452
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.2085061554074924
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.23310989763855902,
+            0.0016807964659950117
+          ],
+          "mcc": [
+            0.23830353161335047,
+            0.0063497606391082866
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.16963134368031466,
+            0.004193542418953266
+          ],
+          "mcc": [
+            0.1564144290076074,
+            0.025345143198538977
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.11993764467750143,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.23910874395851855,
+              "mcc": 0.23704895038339474
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.16951433836556903,
+              "mcc": 0.15037866964859473
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.2309250941555892,
+              "mcc": 0.2424128919431857
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.16486240554952847,
+              "mcc": 0.17207747424183434
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.22807496918986486,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.23960934053235572,
+              "mcc": 0.23472794038557496
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.17677611657844494,
+              "mcc": 0.14226954690198484
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.23339137987370914,
+              "mcc": 0.22933408040951653
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.17506894537595669,
+              "mcc": 0.12066219389735386
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.1028573597984029,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.24007184624894756,
+              "mcc": 0.23259334581126115
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.1698584937720716,
+              "mcc": 0.1495852294702921
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.2350132188863787,
+              "mcc": 0.24316362248734913
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.16896268011545884,
+              "mcc": 0.1765036188836341
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 30,
+      "features": [
+        "cr_prev_all",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.21224250267089997
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.22780706637414452
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.2085061554074924
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.4946896888199752,
+            0.0006452291141239082
+          ],
+          "mcc": [
+            0.4474147592901943,
+            0.00043420083199112284
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.44458947455160325,
+            0.0013042012258806667
+          ],
+          "mcc": [
+            0.3849847630962728,
+            0.0018121635706681639
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.19980415216105113,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5023198460601319,
+              "mcc": 0.46176682073143993
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.48777484310883407,
+              "mcc": 0.42855993336521886
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.4955022378362229,
+              "mcc": 0.4468106259229998
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.4449574713743925,
+              "mcc": 0.38728202794777367
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.23314729467393489,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.500445299956057,
+              "mcc": 0.45791898478904497
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.4789921992635711,
+              "mcc": 0.41960207833602237
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.49392382567644155,
+              "mcc": 0.44762162776091785
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.4459706742139986,
+              "mcc": 0.38481991716251596
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.2140544802867806,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5027962330232938,
+              "mcc": 0.46044428967501344
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.48220025034987846,
+              "mcc": 0.4241545750491136
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.4946430029472613,
+              "mcc": 0.44781202418666527
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.44284027806641874,
+              "mcc": 0.3828523441785287
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 60,
+      "features": [
+        "cr_prev_all",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.21224250267089997
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.22780706637414452
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.2085061554074924
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.5621646177947004,
+            0.00034154076844023385
+          ],
+          "mcc": [
+            0.5005617897709506,
+            0.0006310656550539777
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.5087246207335518,
+            0.0008042909723024414
+          ],
+          "mcc": [
+            0.4353197856242728,
+            0.004378645373349738
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.32660710178617375,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5621154041487362,
+              "mcc": 0.5052972456619965
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.5340234658228278,
+              "mcc": 0.47584679791307083
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.5619152940149892,
+              "mcc": 0.5009957610063245
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.508105454142649,
+              "mcc": 0.43548648379024124
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.35170698608038725,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5595348550656427,
+              "mcc": 0.5022193201230531
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.5325205443806159,
+              "mcc": 0.47335178691892643
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.5619310152788262,
+              "mcc": 0.49966943942466563
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.5098605214629977,
+              "mcc": 0.42987565658409654
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 31,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.2614136195967824,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.5613233739633661,
+              "mcc": 0.5074897688532225
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.5337535596303352,
+              "mcc": 0.4703499343261916
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.562647544090286,
+              "mcc": 0.5010201688818613
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.5082078865950088,
+              "mcc": 0.44059721649848077
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_s": 300,
+      "features": [
+        "cr_prev_all",
+        "cr_prev_24h",
+        "cr_prev_1h",
+        "cr_gap_s",
+        "cr_prev_grad",
+        "cr_prev_drain",
+        "cr_prev_surv",
+        "cr_prev_drain_rate",
+        "name_dup_24h",
+        "sym_dup_24h",
+        "nm_prev_grad",
+        "nm_prev_drain",
+        "nm_prev_surv",
+        "name_len",
+        "sym_len",
+        "uri_ipfs",
+        "mayhem",
+        "creator_ne_signer",
+        "hour_utc",
+        "n_trades",
+        "n_buys",
+        "n_sells",
+        "n_wallets",
+        "n_wallets_other",
+        "buy_sol",
+        "sell_sol",
+        "cr_buy_sol",
+        "cr_sell_sol",
+        "cr_sold",
+        "real_sol_now",
+        "real_sol_max",
+        "drained_now",
+        "first_other_offset",
+        "max_buy_sol"
+      ],
+      "sizes": {
+        "train": {
+          "n": 265828,
+          "pos_rate": 0.04212122124080232,
+          "new_creator_share": 0.21224250267089997
+        },
+        "val": {
+          "n": 61078,
+          "pos_rate": 0.05198271063230623,
+          "new_creator_share": 0.22780706637414452
+        },
+        "test": {
+          "n": 181304,
+          "pos_rate": 0.044179940872788245,
+          "new_creator_share": 0.2085061554074924
+        }
+      },
+      "test_summary": {
+        "all": {
+          "pr_auc": [
+            0.7408864148625494,
+            0.0002576247163189412
+          ],
+          "mcc": [
+            0.6468472459280793,
+            0.001973587006609858
+          ]
+        },
+        "cold_start": {
+          "pr_auc": [
+            0.6805819137658595,
+            0.0001819397814259559
+          ],
+          "mcc": [
+            0.574318140157783,
+            0.004115459625053801
+          ]
+        }
+      },
+      "runs": [
+        {
+          "seed": 0,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.4104596504823236,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.7450613206139893,
+              "mcc": 0.6496603309048151
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.7004775555628967,
+              "mcc": 0.5895170248126175
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7405545009468026,
+              "mcc": 0.6441294680401544
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.680609338611337,
+              "mcc": 0.5689102237813806
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.35232160290153225,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.743563244400701,
+              "mcc": 0.65329523875909
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.7009724759974416,
+              "mcc": 0.5926976930645305
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7409222541579479,
+              "mcc": 0.6487564357196867
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.6807897617964647,
+              "mcc": 0.5751589445043627
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "params": {
+            "learning_rate": 0.05,
+            "max_leaf_nodes": 15,
+            "l2_regularization": 1.0
+          },
+          "thr": 0.35440207016438213,
+          "val": {
+            "all": {
+              "n": 61078,
+              "n_pos": 3175,
+              "base_rate": 0.05198271063230623,
+              "pr_auc": 0.7438870476182391,
+              "mcc": 0.65329523875909
+            },
+            "cold_start": {
+              "n": 13914,
+              "n_pos": 1045,
+              "base_rate": 0.0751042115854535,
+              "pr_auc": 0.7008386487520336,
+              "mcc": 0.5973461816291137
+            }
+          },
+          "test": {
+            "all": {
+              "n": 181304,
+              "n_pos": 8010,
+              "base_rate": 0.044179940872788245,
+              "pr_auc": 0.7411824894828974,
+              "mcc": 0.6476558340243967
+            },
+            "cold_start": {
+              "n": 37803,
+              "n_pos": 2544,
+              "base_rate": 0.06729624632965638,
+              "pr_auc": 0.6803466408897771,
+              "mcc": 0.5788852521876061
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
