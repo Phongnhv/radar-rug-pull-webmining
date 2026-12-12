@@ -65,7 +65,8 @@ def duck(con):
 
 def trades_src() -> str:
     """Nguồn lệnh mua bán đã khử trùng. Các file 12 giờ của HF có đoạn chồng lên nhau,
-    nên một lệnh có thể xuất hiện ở hai file (đo được ~8,7% trên 10-19/8)."""
+    nên một lệnh có thể xuất hiện ở hai file. Phần chồng chủ yếu ở đầu dữ liệu: hai file
+    trade_20260810T013618 và T030530 cùng bắt đầu một giờ, ~8,7% lệnh 10-19/8; còn trên 15-28/8 chỉ 0,01%."""
     path = (TRADES_DIR / "*.parquet").as_posix()
     return (f"(SELECT DISTINCT ON (mint, wallet, slot, tx_index, is_buy, sol) * "
             f"FROM read_parquet('{path}'))")

@@ -191,7 +191,26 @@ Việc tiếp theo:
 
 ### Kết quả pilot (12/12, chạy trên Acer)
 
-> **Lưu ý (12/12):** bản này chạy trước khi khử trùng lệnh (8,7% lệnh trùng giữa các file 12 giờ) và dùng lịch sử ví tạo không cố định. Chỉ dùng tham khảo; số liệu cho báo cáo lấy từ lần chạy `pilot_v2` (khử trùng, cửa sổ lịch sử 5 ngày, khoảng tin cậy bootstrap, kiểm tra độ vững với nhãn).
+> **Lưu ý (12/12):** bản này dùng lịch sử ví tạo không cố định và chưa khử trùng lệnh. Lệnh trùng hóa ra chỉ tập trung ở hai file chồng nhau ngày 10/8 (ngoài khoảng chấm điểm). Trên 15–28/8 chỉ trùng 0,01%, nên ảnh hưởng không đáng kể. Số liệu cho báo cáo lấy từ `pilot_v2` bên dưới.
+
+### Kết quả pilot_v2 (12/12, Acer): số liệu dùng cho báo cáo
+
+Khử trùng lệnh, lịch sử ví tạo cố định 5 ngày, bootstrap ghép cặp theo khối 1 giờ (B = 500). Chi tiết: [experiments/eval_pilot_v2.md](experiments/eval_pilot_v2.md), [experiments/audit_pilot_v2.md](experiments/audit_pilot_v2.md).
+
+Δ PR-AUC (GBT + lan điểm k=1 trừ GBT) trên test 24–27/8 (181 nghìn token), kèm KTC 95%:
+
+| Mốc | Toàn bộ | Ví tạo mới (20%) |
+|---|---|---|
+| 0 s | +0,001 [−0,002; +0,003] | +0,002 [−0,001; +0,004] |
+| 30 s | +0,009 [+0,006; +0,013] | +0,017 [+0,010; +0,024] |
+| 60 s | +0,015 [+0,012; +0,018] | +0,025 [+0,018; +0,031] |
+| 300 s | +0,005 [+0,004; +0,007] | +0,010 [+0,007; +0,015] |
+
+- Mức tăng ở 30 s, 60 s và 5 phút có ý nghĩa thống kê: KTC không chứa 0, dương ở cả 4 ngày test. Kết quả vẫn giữ khi bỏ token 0 lệnh hoặc bỏ token nghi tự lên sàn.
+- Ở nhóm ví tạo mới, mức tăng gần gấp đôi.
+- Mốc 0 s: k=1 không có ý nghĩa; k=2 có ý nghĩa nhưng rất nhỏ (+0,003).
+- k=2 không hơn k=1 ở các mốc sau.
+- Dữ liệu: không có giờ trống, sống sót 4,4%, 11,7% token không có lệnh nào, 147/8.416 token lên sàn nghi do ví tạo tự đẩy.
 
 Train 15–21/8 (266 nghìn token), val 22–23/8 (61 nghìn), test 24–27/8 (181 nghìn token, 4,4% sống sót, 20,9% có ví tạo mới). Trung bình 3 seed, độ lệch giữa các seed ≤ 0,004. Chi tiết: [experiments/summary_pilot.md](experiments/summary_pilot.md).
 

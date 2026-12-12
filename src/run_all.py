@@ -86,7 +86,7 @@ def write_summary(tag: str) -> None:
     fm = lambda v: f"{v[0]:.3f} ± {v[1]:.3f}"
     lines = [f"# Kết quả ({tag})", "",
              f"Chia dữ liệu: train {splits['train']}, val {splits['val']}, test {splits['test']}. "
-             "Trung bình ± độ lệch qua các seed. Cold = token có ví tạo chưa từng tạo token nào trước đó.", "",
+             "Trung bình ± độ lệch qua các seed. Cold = ví tạo không tạo token nào trong 5 ngày trước đó.", "",
              "| Mốc | Mô hình | PR-AUC | MCC | PR-AUC (cold) | MCC (cold) | n test | tỉ lệ dương |",
              "|---|---|---|---|---|---|---|---|"]
     for t, label, s, sz in rows:
