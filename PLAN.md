@@ -189,6 +189,31 @@ Việc tiếp theo:
 2. Tăng tốc `propagate.py`: hiện mất khoảng 5 phút cho mỗi 6 ngày với snapshot theo giờ.
 3. Chọn tham số trên val, chạy 3 seed.
 
+### Kết quả pilot (12/12, chạy trên Acer)
+
+Train 15–21/8 (266 nghìn token), val 22–23/8 (61 nghìn), test 24–27/8 (181 nghìn token, 4,4% sống sót, 20,9% có ví tạo mới). Trung bình 3 seed, độ lệch giữa các seed ≤ 0,004. Chi tiết: [experiments/summary_pilot.md](experiments/summary_pilot.md).
+
+PR-AUC trên test:
+
+| Mốc | GBT | + lan điểm k=1 | Tăng | GBT (cold) | + k=1 (cold) | Tăng (cold) |
+|---|---|---|---|---|---|---|
+| 0 s | 0,233 | 0,234 | +0,001 | 0,170 | 0,170 | 0 |
+| 30 s | 0,495 | 0,504 | +0,009 | 0,445 | 0,461 | +0,016 |
+| 60 s | 0,562 | 0,574 | +0,012 | 0,509 | 0,532 | +0,023 |
+| 300 s | 0,741 | 0,747 | +0,006 | 0,681 | 0,692 | +0,011 |
+
+Nhận xét:
+- Lan điểm giúp ở mốc 30 s, 60 s và 5 phút. Ở nhóm ví tạo mới, mức tăng gần gấp đôi so với toàn bộ token, khớp với câu chuyện cold-start. Mức tăng lớn nhất ở 60 s.
+- Ở mốc 0 s không tăng, vì chưa có cạnh mua sớm; lịch sử ví tạo thì baseline đã có. Muốn cải thiện mốc 0 s phải thêm cạnh dòng tiền.
+- k=2 không hơn k=1: bước lan thứ hai không mang thêm thông tin.
+- Mức tăng tuyệt đối nhỏ (khoảng 2–4% tương đối). Độ lệch giữa các seed chưa phản ánh dao động của dữ liệu, nên cần thêm khoảng tin cậy bootstrap trên tập test.
+
+Việc tiếp theo:
+1. Khoảng tin cậy bootstrap cho mức tăng.
+2. Chọn alpha, ngưỡng hub, cửa sổ thời gian trên val.
+3. Baseline SOTA: XGB-Graph (CPU), GraphSAGE / BWGNN / GHRN bằng PyG trên GTX 1650.
+4. Cạnh dòng tiền cho mốc 0 s (tùy chọn, hạn 18/12).
+
 ### Chạy trên máy Acer (tập pilot)
 
 Mặc định chạy tập pilot 18 ngày: lịch sử 10–14/8, train 15–21/8, val 22–23/8, test 24–27/8. Bản đầy đủ 60 ngày dùng `--preset full`.
