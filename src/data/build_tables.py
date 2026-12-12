@@ -12,6 +12,7 @@ Ví dụ:
 (--start/--end là khoảng ngày TẠO token; trade được lấy đến end + 24h.)
 """
 import argparse
+import os
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -22,11 +23,51 @@ from src.config import duck, HF_BASE, LABEL_HORIZON_S, PROC, TRADES_DIR
 from src.data.hf_files import files_covering, list_files, parse_day
 
 
+PAUSE_S = float(os.environ.get("HF_PAUSE_S", "2"))   # nghỉ giữa các file để tránh bị HF giới hạn
+MAX_TRIES = 8
+
+
+def _hf_token() -> str | None:
+    """Token HF nếu máy đã đăng nhập (hf auth login) hoặc có biến HF_TOKEN; không bắt buộc."""
+    tok = os.environ.get("HF_TOKEN")
+    if not tok:
+        try:
+            from huggingface_hub import get_token
+            tok = get_token()
+        except Exception:
+            tok = None
+    return tok
+
+
 def connect() -> duckdb.DuckDBPyConnection:
     con = duck(duckdb.connect())
     con.execute("INSTALL httpfs; LOAD httpfs;")
     con.execute("SET http_retries=8; SET http_timeout=120000;")
+    if tok := _hf_token():
+        # Có token thì HF cho hạn mức cao hơn; chỉ gửi kèm khi gọi huggingface.co
+        con.execute(f"""CREATE SECRET hf_auth (TYPE http, SCOPE 'https://huggingface.co',
+                        EXTRA_HTTP_HEADERS MAP {{'Authorization': 'Bearer {tok}'}})""")
+        print("dùng token Hugging Face")
     return con
+
+
+def _is_rate_limit(err: Exception) -> bool:
+    m = str(err).lower()
+    return "429" in m or "rate limit" in m or "too many requests" in m
+
+
+def with_retry(fn, what: str):
+    """Chạy fn; nếu HF giới hạn tốc độ (429) hoặc lỗi mạng tạm thời thì nghỉ rồi thử lại."""
+    for attempt in range(1, MAX_TRIES + 1):
+        try:
+            return fn()
+        except (duckdb.HTTPException, duckdb.IOException) as err:
+            if attempt == MAX_TRIES:
+                raise
+            wait = min(60 * 2 ** (attempt - 1), 900) if _is_rate_limit(err) else 15 * attempt
+            kind = "HF giới hạn tốc độ" if _is_rate_limit(err) else "lỗi mạng"
+            print(f"  {what}: {kind} (lần {attempt}/{MAX_TRIES}), nghỉ {wait}s rồi thử lại", flush=True)
+            time.sleep(wait)
 
 
 def _url_list(paths: list[str]) -> str:
@@ -39,14 +80,14 @@ def build_creates(con, refresh: bool = False) -> Path:
         return out
     urls = _url_list([p for _, p in list_files("create")])
     t0 = time.time()
-    con.execute(f"""
+    with_retry(lambda: con.execute(f"""
         COPY (
             SELECT mint, creator, tx_signer, token_name, symbol, uri, is_mayhem_mode,
                    epoch(block_time)::BIGINT AS created_ts, slot, tx_index
             FROM read_parquet({urls})
             QUALIFY row_number() OVER (PARTITION BY mint ORDER BY slot, tx_index) = 1
         ) TO '{out.as_posix()}' (FORMAT parquet)
-    """)
+    """), "creates")
     n = con.execute(f"SELECT count(*) FROM '{out.as_posix()}'").fetchone()[0]
     print(f"creates: {n:,} token, {time.time() - t0:.0f}s")
     return out
@@ -57,13 +98,13 @@ def build_graduates(con, refresh: bool = False) -> Path:
     if out.exists() and not refresh:
         return out
     urls = _url_list([p for _, p in list_files("graduate")])
-    con.execute(f"""
+    with_retry(lambda: con.execute(f"""
         COPY (
             SELECT mint, epoch(block_time)::BIGINT AS graduated_ts, triggered_by
             FROM read_parquet({urls})
             QUALIFY row_number() OVER (PARTITION BY mint ORDER BY slot, tx_index) = 1
         ) TO '{out.as_posix()}' (FORMAT parquet)
-    """)
+    """), "graduates")
     n = con.execute(f"SELECT count(*) FROM '{out.as_posix()}'").fetchone()[0]
     print(f"graduates: {n:,}")
     return out
@@ -82,7 +123,7 @@ def build_trades(con, start: str, end: str) -> None:
             continue
         tmp = out.with_suffix(".tmp")
         t0 = time.time()
-        con.execute(f"""
+        with_retry(lambda: con.execute(f"""
             COPY (
                 SELECT t.mint, t.trade_user AS wallet,
                        epoch(t.block_time)::BIGINT AS ts, t.slot, t.tx_index,
@@ -94,10 +135,11 @@ def build_trades(con, start: str, end: str) -> None:
                 JOIN read_parquet('{creates}') c USING (mint)
                 WHERE epoch(t.block_time)::BIGINT - c.created_ts BETWEEN 0 AND {LABEL_HORIZON_S}
             ) TO '{tmp.as_posix()}' (FORMAT parquet)
-        """)
+        """), out.name)
         tmp.replace(out)
         n = con.execute(f"SELECT count(*) FROM '{out.as_posix()}'").fetchone()[0]
         print(f"  [{i}/{len(paths)}] {out.name}: {n:,} lệnh, {time.time() - t0:.0f}s", flush=True)
+        time.sleep(PAUSE_S)
 
 
 def main() -> None:
