@@ -34,6 +34,10 @@ PILOT = {
     },
 }
 
+# Lịch sử ví tạo / tên token chỉ nhìn lại cố định 5 ngày, để train (đầu kỳ) và test có cùng định nghĩa.
+# Cold-start = ví tạo không tạo token nào trong 5 ngày trước đó.
+LOOKBACK_S = 5 * 86_400
+
 # Chia theo thời gian tạo token, [start, end) theo UTC (bản đầy đủ)
 SPLITS = {
     "train": ("2026-08-15", "2026-09-01"),
@@ -57,3 +61,11 @@ def duck(con):
         con.execute(f"SET temp_directory='{(DATA / 'duckdb_tmp').as_posix()}'")
         con.execute("SET preserve_insertion_order=false")
     return con
+
+
+def trades_src() -> str:
+    """Nguồn lệnh mua bán đã khử trùng. Các file 12 giờ của HF có đoạn chồng lên nhau,
+    nên một lệnh có thể xuất hiện ở hai file (đo được ~8,7% trên 10-19/8)."""
+    path = (TRADES_DIR / "*.parquet").as_posix()
+    return (f"(SELECT DISTINCT ON (mint, wallet, slot, tx_index, is_buy, sol) * "
+            f"FROM read_parquet('{path}'))")

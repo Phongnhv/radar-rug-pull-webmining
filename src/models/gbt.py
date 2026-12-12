@@ -55,7 +55,7 @@ def fit_select(tr, va, cols, seed=0, params=None):
 
 
 def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = None,
-                   restrict_k: int | None = None) -> dict:
+                   restrict_k: int | None = None, preds_name: str | None = None) -> dict:
     df = pd.read_parquet(PROC / f"features_{t}s.parquet")
     df = df[~df.exclude].copy()
     # restrict_k: chỉ giữ token có đặc trưng đồ thị (để baseline và bản có đồ thị chấm trên cùng tập)
@@ -70,6 +70,8 @@ def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = 
         ap_val, params, m = fit_select(parts["train"], parts["val"], cols, seed, params)
         for k in ("val", "test"):
             parts[k]["score"] = m.predict_proba(parts[k][cols])[:, 1]
+        for k in ("val", "test"):
+            parts[k][f"score_s{seed}"] = parts[k]["score"]
         thr = best_threshold(parts["val"].label.values, parts["val"].score.values)
         runs.append({"seed": seed, "params": params, "thr": thr,
                      "val": report(parts["val"], "score", thr), "test": report(parts["test"], "score", thr)})
@@ -80,6 +82,13 @@ def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = 
     sizes = {k: {"n": len(v), "pos_rate": float(v.label.mean()) if len(v) else None,
                  "new_creator_share": float(v.is_new_creator.mean()) if len(v) else None}
              for k, v in parts.items()}
+    if preds_name:
+        # Điểm dự đoán của từng token (val + test) để tính khoảng tin cậy bootstrap, kết quả theo ngày
+        keep = ["mint", "created_ts", "label", "is_new_creator"] + [f"score_s{x}" for x in seeds]
+        out = pd.concat([parts[k][keep].assign(split=k) for k in ("val", "test")], ignore_index=True)
+        d = EXPERIMENTS / "preds"
+        d.mkdir(parents=True, exist_ok=True)
+        out.to_parquet(d / f"{preds_name}_{t}s.parquet", index=False)
     return {"checkpoint_s": t, "features": cols, "sizes": sizes, "test_summary": summary, "runs": runs}
 
 
@@ -96,8 +105,9 @@ def main() -> None:
     a = ap.parse_args()
     splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
     EXPERIMENTS.mkdir(exist_ok=True)
-    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict) for t in a.checkpoints]
     name = f"gbt_graph_k{a.graph}" if a.graph else "gbt_baseline"
+    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict, f"{name}_{a.tag}")
+               for t in a.checkpoints]
     out = EXPERIMENTS / f"{name}_{a.tag}.json"
     out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
     print(f"\n{name} ({a.tag}) — test, trung bình ± độ lệch qua {len(a.seeds)} seed")

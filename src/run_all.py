@@ -45,11 +45,13 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("data", py + ["src.data.build_tables", "--start", data_start, "--end", data_end]),
         ("labels", py + ["src.data.labels", "--start", data_start, "--end", data_end]),
         ("features", py + ["src.features.baseline_features"]),
+        ("audit", py + ["src.audit", "--start", score_start, "--end", data_end, "--tag", tag]),
         ("graph_k1", py + ["src.graph.propagate", "--k", "1", *g]),
         ("graph_k2", py + ["src.graph.propagate", "--k", "2", *g]),
         ("gbt_base", py + ["src.models.gbt", "--restrict", "1", *s]),
         ("gbt_k1", py + ["src.models.gbt", "--graph", "1", *s]),
         ("gbt_k2", py + ["src.models.gbt", "--graph", "2", *s]),
+        ("evaluate", py + ["src.evaluate", "--tag", tag]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]

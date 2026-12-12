@@ -191,6 +191,8 @@ Việc tiếp theo:
 
 ### Kết quả pilot (12/12, chạy trên Acer)
 
+> **Lưu ý (12/12):** bản này chạy trước khi khử trùng lệnh (8,7% lệnh trùng giữa các file 12 giờ) và dùng lịch sử ví tạo không cố định. Chỉ dùng tham khảo; số liệu cho báo cáo lấy từ lần chạy `pilot_v2` (khử trùng, cửa sổ lịch sử 5 ngày, khoảng tin cậy bootstrap, kiểm tra độ vững với nhãn).
+
 Train 15–21/8 (266 nghìn token), val 22–23/8 (61 nghìn), test 24–27/8 (181 nghìn token, 4,4% sống sót, 20,9% có ví tạo mới). Trung bình 3 seed, độ lệch giữa các seed ≤ 0,004. Chi tiết: [experiments/summary_pilot.md](experiments/summary_pilot.md).
 
 PR-AUC trên test:

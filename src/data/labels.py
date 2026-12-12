@@ -20,7 +20,7 @@ import argparse
 
 import duckdb
 
-from src.config import (duck, DRAIN_SOL, DRAIN_WINDOW_S, LABEL_HORIZON_S, LATE_MIN_TRADES,
+from src.config import (duck, trades_src, DRAIN_SOL, DRAIN_WINDOW_S, LABEL_HORIZON_S, LATE_MIN_TRADES,
                         LATE_MIN_WALLETS, PROC, SELF_GRAD_S, TRADES_DIR)
 from src.data.hf_files import parse_day
 
@@ -30,11 +30,10 @@ def build_tokens(start: str, end: str) -> None:
     con = duck(duckdb.connect())
     creates = (PROC / "creates.parquet").as_posix()
     grads = (PROC / "graduates.parquet").as_posix()
-    trades = (TRADES_DIR / "*.parquet").as_posix()
 
     con.execute(f"CREATE TEMP TABLE tok AS SELECT * FROM '{creates}' "
                 f"WHERE created_ts >= {s} AND created_ts < {e}")
-    con.execute(f"CREATE TEMP TABLE tr AS SELECT t.* FROM read_parquet('{trades}') t "
+    con.execute(f"CREATE TEMP TABLE tr AS SELECT t.* FROM {trades_src()} t "
                 f"SEMI JOIN tok USING (mint)")
     cover_end = con.execute("SELECT max(ts) FROM tr").fetchone()[0]
 
