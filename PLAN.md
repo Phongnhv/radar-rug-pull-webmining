@@ -97,6 +97,8 @@ Các bảng xử lý (`data/processed/`, Parquet):
 
 ## 4. Lịch
 
+> **Lịch cập nhật 12/12, thí nghiệm cải tiến và kế hoạch khám phá dữ liệu: xem [docs/ROADMAP.md](docs/ROADMAP.md).** Bảng dưới là lịch ban đầu.
+
 | Ngày | Việc | Xong khi |
 |---|---|---|
 | **12–13/12** | Dựng repo, loader, nhãn. Chạy thử trên vài ngày. Báo bạn về lỗi websocket và tx v1 | Có bảng `tokens` có nhãn và PR-AUC baseline đầu tiên |
