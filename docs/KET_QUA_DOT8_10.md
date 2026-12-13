@@ -1,4 +1,4 @@
-# Kết quả đợt 8–10 (pilot_v3, Acer, 13/12)
+# Kết quả đợt 8–11 (pilot_v3, 13/12; đợt 8–10 trên Acer, đợt 11 trên Lenovo)
 
 Nguồn: `experiments/eval_pilot_v3_{abl,c1,c23}.md` (commit 7a6a736). Test 24–27/8, n = 181.304, tỉ lệ dương 4,4%; ví tạo mới n = 36.765. Bootstrap ghép cặp theo khối 1 giờ, B = 300. Điểm của mỗi mô hình = trung bình 3 seed.
 
@@ -57,14 +57,31 @@ Các cột bị bỏ, đã đối chiếu với log của Acer, đều là cột
 - **Stacking gần như không thêm gì.** Ghép v3 với GRU chỉ được +0,001: điểm GRU gần như không mang thông tin mới. Hệ số của meta-learner xác nhận điều này: GBT 1,8–2,6, GRU chỉ 0,06–0,20. Bản ghép đủ bốn mô hình giúp rõ ở 30 s (+0,004, ví mới +0,006) nhưng ở 300 s lại kém nhẹ, vì meta-learner chỉ học trên 2 ngày val.
 - So với baseline mạnh nhất (XGB-Graph có nhãn láng giềng), bản stacking đủ hơn ở mọi mốc. Tuy vậy, v3 một mình cũng đã hơn baseline này ở 60 s và 300 s.
 
+## 3b. F4: dò tham số GNN có nhãn láng giềng (đợt 11, Lenovo RTX 4060)
+
+Dò trên val ở mốc 60 s, seed 0, lưới hidden 64 × lr {0,003; 0,01} × dropout {0,2; 0,5}. Cả hai mô hình đều chọn lr = 0,01, dropout = 0,2. Val PR-AUC của các cấu hình chỉ chênh nhau 0,002–0,006 (SAGE 0,556–0,561; BWGNN 0,550–0,553), nên GNN cũng không nhạy với tham số. Hidden = 128 không dò, vì trên Acer nó tràn VRAM và ở cấu hình đã chạy xong cũng không hơn 64.
+
+| Mô hình | 0 s | 30 s | 60 s | 300 s |
+|---|---|---|---|---|
+| GraphSAGE + nhãn, đã dò (PR-AUC) | 0,261 | 0,500 | 0,562 | 0,718 |
+| BWGNN + nhãn, đã dò (PR-AUC) | 0,261 | 0,495 | 0,560 | 0,714 |
+| v3 hơn SAGE, toàn bộ | +0,007\* | +0,007\* | +0,016\* | +0,031\* |
+| v3 hơn BWGNN, toàn bộ | +0,007\* | +0,012\* | +0,018\* | +0,034\* |
+| v3 hơn SAGE, ví mới | +0,001 | +0,003 | +0,016\* | +0,027\* |
+| v3 hơn BWGNN, ví mới | +0,004 | +0,011\* | +0,019\* | +0,035\* |
+
+**Nhận xét:**
+- **Dò tham số không thu hẹp khoảng cách.** Ở pilot_v2 chưa dò, lan điểm hơn GNN có nhãn 0,01–0,03 từ 30 s trở đi. Sau khi dò, khoảng cách vẫn như vậy.
+- Ở 300 s, GNN thua cả GBT không đồ thị (0,743). Như vậy GNN thua không phải vì chưa tinh chỉnh tham số.
+- **Tái lập:** v3 dựng lại trên Lenovo cho 0,269 / 0,507 / 0,578 / 0,748, còn trên Acer là 0,268 / 0,505 / 0,578 / 0,748, lệch ≤ 0,002.
+
 ## 4. Kết luận cho báo cáo
 
-1. **Mô hình chính vẫn là v3** (GBT + lan điểm TrustRank/BadRank k=1, hub ≤ 2000, cửa sổ 7 ngày). Không cải tiến nào trong A2–A5, B1, B2, C1, C2 hơn v3 một cách nhất quán.
+1. **Mô hình chính vẫn là v3**, hơn mọi baseline kể cả GNN đã dò tham số (GBT + lan điểm TrustRank/BadRank k=1, hub ≤ 2000, cửa sổ 7 ngày). Không cải tiến nào trong A2–A5, B1, B2, C1, C2 hơn v3 một cách nhất quán.
 2. **Ablation xác nhận cơ chế:** lợi ích đến từ điểm lan qua ví người mua (không phải ví tạo), cần cả hai phía tốt và xấu, chỉ cần lan một bước.
 3. Stacking là cách duy nhất cho lợi nhỏ ở 30 s. Nếu dùng làm "bản tốt nhất" thì phải ghi rõ lợi không đều giữa các mốc.
 4. **Kết quả âm** cần ghi trung thực: C1 (tên), C2 (GRU), B1 (dòng tiền token), B2 (lịch sử ví), A3 (dò cấu hình đồ thị), A5 (nhóm lặp lại).
 
 ## 5. Chưa xong, hoặc cần kiểm tra thêm
 
-- **F4** (dò tham số GNN): Acer dừng vì hidden=128 tràn VRAM. Sẽ chạy trên Lenovo với lưới hidden=64. Trước khi dừng, Acer kịp dò 4 cấu hình SAGE trên val ở 60 s: tốt nhất là lr=0,01, dropout=0,2 với PR-AUC 0,5636; ba cấu hình còn lại 0,557–0,559.
 - Các lợi ích ở đây đều nhỏ (≤ 0,01) và test chỉ có 4 ngày. Mở rộng tập test (câu hỏi mở 19/12) sẽ cho biết các khác biệt cỡ 0,002 có bền không.
