@@ -4,6 +4,18 @@ Phát hiện sớm rug pull trên Pump.fun bằng link analysis (TrustRank/BadRa
 
 Dữ liệu: [Slinky21/Pumpfun_v2_dataset](https://huggingface.co/datasets/Slinky21/Pumpfun_v2_dataset) (CC-BY-4.0). *Data provided by [Slink21]. Pumpfun Solana Dataset (2026).*
 
+## Tài liệu (đọc theo thứ tự)
+
+| File | Nội dung |
+|---|---|
+| [docs/HUONG_DAN.md](docs/HUONG_DAN.md) | Cài đặt, chạy, quy ước, thêm thí nghiệm mới, lỗi đã gặp |
+| [docs/KET_QUA.md](docs/KET_QUA.md) | Tổng hợp mọi kết quả và kết luận |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Việc còn lại, quyết định đang chờ, hướng mở rộng, phân công |
+| [docs/RUN_PLAN.md](docs/RUN_PLAN.md) | Nhật ký các đợt chạy (máy, bước, thời gian) |
+| [docs/KET_QUA_DOT8_10.md](docs/KET_QUA_DOT8_10.md) | Chi tiết ablation, C1–C3, F4 |
+
+Phần dưới đây là pipeline gốc ban đầu. Để dựng lại kết quả hiện hành (tag `pilot_v3`), xem `docs/HUONG_DAN.md` mục 3.
+
 ## Cài đặt
 
 ```powershell
