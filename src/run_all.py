@@ -110,6 +110,14 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("evaluate_a3", py + ["src.evaluate", "--tag", tag, "--suffix", "_a3", "--B", "300", "--pairs",
                               "gbt_graph_k1_a3:gbt_graph_k1_v3", "gbt_graph_k1_a3:gbt_baseline",
                               *[f"gbt_graph_k1_a3:{m}" for m in ["xgb_graph", "xgb_graph_lbl", "correct_smooth"]]]),
+        # B1: cạnh dòng tiền từ bảng transfer của HF (có từ 15/8). Chạy với --tag pilot_v3 (cần features_v3).
+        ("b1_transfers", py + ["src.data.transfers", "--start", score_start, "--end", data_end, "--tag", tag]),
+        ("graph_k1_b1", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles",
+                              "--fund-days", "3", "--suffix", "_b1"]),
+        ("gbt_k1_b1", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_b1", *s]),
+        ("evaluate_b1", py + ["src.evaluate", "--tag", tag, "--suffix", "_b1", "--B", "300", "--pairs",
+                              "gbt_graph_k1_b1:gbt_graph_k1_v3", "gbt_graph_k1_b1:gbt_baseline",
+                              "gbt_graph_k1_b1:xgb_graph_lbl"]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -147,7 +155,8 @@ def write_summary(tag: str) -> None:
                         ("gbt_graph_k1_v3", "v3: lan điểm k=1 + mốc 0 đủ giây tạo + phân vai sniper (A1) + bundle (A4)"),
                         ("gbt_graph_k1_v3_grp", "v3 + nhóm người mua lặp lại (A5)"),
                         ("gbt_baseline_grp", "GBT + nhóm người mua lặp lại (A5), không lan điểm"),
-                        ("gbt_graph_k1_a3", "v3 + tham số lan điểm chọn trên val (A3)")]:
+                        ("gbt_graph_k1_a3", "v3 + tham số lan điểm chọn trên val (A3)"),
+                        ("gbt_graph_k1_b1", "v3 + cạnh dòng tiền (B1)")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue

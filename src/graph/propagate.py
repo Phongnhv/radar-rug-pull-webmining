@@ -31,9 +31,10 @@ from src.data.hf_files import parse_day
 
 SNIPE_S = 2  # A1: sniper = ví giao dịch trong 2 giây đầu
 EARLY_S = 300  # cạnh mua sớm: lệnh trong 5 phút đầu, khớp mốc chấm lớn nhất
+FUND_MAX = 30  # B1: số ví liên kết chuyển tối đa mỗi token
 
 
-def load(t_lo: int, t_hi: int):
+def load(t_lo: int, t_hi: int, fund_days: float = 0):
     """Mã hóa ví và token thành số nguyên ngay trong DuckDB để tiết kiệm RAM.
 
     Token được đánh số m theo thứ tự thời gian tạo; cạnh được sắp theo thời gian.
@@ -62,14 +63,42 @@ def load(t_lo: int, t_hi: int):
             SELECT creator, mint, created_ts, 0 FROM tk WHERE created_ts >= {t_lo}
         ) GROUP BY wallet, mint
     """)
+    if fund_days:
+        # B1: cạnh dòng tiền. Ví có lệnh chuyển (hai chiều, mọi tài sản) với ví tạo của token j, từ fund_days ngày
+        # trước lúc tạo đến EARLY_S giây sau, nối với token j. Cạnh quan sát được từ max(lúc chuyển, lúc tạo j).
+        # Mỗi token giữ tối đa FUND_MAX ví gần lúc tạo nhất (ví tạo là bot có hàng nghìn lệnh chuyển).
+        lb = int(fund_days * 86400)
+        xf = (PROC / "transfers" / "*.parquet").as_posix()
+        con.execute(f"""
+            CREATE TABLE ef AS
+            SELECT wallet, mint, min(greatest(x_ts, created_ts)) AS ts, min(greatest(x_ts - created_ts, 0)) AS offset_s
+            FROM (
+                SELECT x.other AS wallet, tk.mint, tk.created_ts, x.ts AS x_ts,
+                       row_number() OVER (PARTITION BY tk.mint ORDER BY abs(x.ts - tk.created_ts)) AS r
+                FROM tk JOIN (SELECT to_w AS cr, from_w AS other, ts FROM read_parquet('{xf}')
+                              WHERE ts >= {t_lo - lb} AND ts < {t_hi}
+                              UNION ALL
+                              SELECT from_w, to_w, ts FROM read_parquet('{xf}')
+                              WHERE ts >= {t_lo - lb} AND ts < {t_hi}) x ON x.cr = tk.creator
+                WHERE tk.created_ts >= {t_lo} AND x.ts >= tk.created_ts - {lb} AND x.ts <= tk.created_ts + {EARLY_S}
+                  AND x.other <> tk.creator
+            ) WHERE r <= {FUND_MAX} GROUP BY wallet, mint
+        """)
+    else:
+        con.execute("CREATE TABLE ef (wallet VARCHAR, mint VARCHAR, ts BIGINT, offset_s BIGINT)")
     con.execute("""
         CREATE TABLE wl AS
         SELECT wallet, (row_number() OVER () - 1)::INT AS w
-        FROM (SELECT wallet FROM e UNION SELECT creator FROM tk)
+        FROM (SELECT wallet FROM e UNION SELECT creator FROM tk UNION SELECT wallet FROM ef)
     """)
     edges = con.execute("""
-        SELECT wl.w, tk.m, e.ts, e.offset_s::INT AS offset_s
-        FROM e JOIN tk USING (mint) JOIN wl USING (wallet) ORDER BY e.ts
+        SELECT * FROM (
+            SELECT wl.w, tk.m, e.ts, e.offset_s::INT AS offset_s, 0::TINYINT AS kind
+            FROM e JOIN tk USING (mint) JOIN wl USING (wallet)
+            UNION ALL
+            SELECT wl.w, tk.m, ef.ts, ef.offset_s::INT, 1::TINYINT
+            FROM ef JOIN tk USING (mint) JOIN wl USING (wallet)
+        ) ORDER BY ts
     """).fetchnumpy()
     tok = con.execute("""
         SELECT tk.m, tk.mint, tk.created_ts, tk.rug_ts, tk.label, tk.exclude, tk.outcome_ts,
@@ -98,15 +127,19 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
         hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None,
-        t0_mode: str = "creator", roles: bool = False, half_days: float | None = None) -> None:
+        t0_mode: str = "creator", roles: bool = False, half_days: float | None = None,
+        fund_days: float = 0) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
-    tok, ed, nW = load(s - window, e)
+    tok, ed, nW = load(s - window, e, fund_days)
     nM = len(tok)
     print(f"đã nạp {nM:,} token, {len(ed['w']):,} cạnh, {nW:,} ví ({time.time() - t0:.0f}s)", flush=True)
 
     e_w, e_m, e_ts, e_off = ed["w"], ed["m"], ed["ts"], ed["offset_s"]
+    e_kind = ed["kind"]
+    if fund_days:
+        print(f"  B1: {(e_kind == 1).sum():,} cạnh dòng tiền", flush=True)
     fl = lambda c: tok[c].astype("float64").fillna(np.inf).to_numpy()
     rug_ts = fl("rug_ts")
     good_ts = np.minimum(fl("graduated_ts"),
@@ -127,9 +160,12 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
     mints = tok.mint.to_numpy()
 
     # Cạnh của các token được chấm, sắp theo m để cắt nhanh bằng searchsorted
-    sel = (created[e_m] >= s) & (created[e_m] < e)
+    sel = (created[e_m] >= s) & (created[e_m] < e) & (e_kind == 0)
     order = np.argsort(e_m[sel], kind="stable")
     p_m, p_w, p_off = e_m[sel][order], e_w[sel][order], e_off[sel][order]
+    fsel = (created[e_m] >= s) & (created[e_m] < e) & (e_kind == 1)
+    order = np.argsort(e_m[fsel], kind="stable")
+    f_m, f_w, f_off = e_m[fsel][order], e_w[fsel][order], e_off[fsel][order]
 
     outs = {t: [] for t in checkpoints}
     for h in range(s - s % step, e, step):
@@ -154,6 +190,7 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
 
         in_win = np.arange(a, b)
         pa, pb = np.searchsorted(p_m, [a, b])
+        fa, fb = np.searchsorted(f_m, [a, b])
         for t in checkpoints:
             pm, pw, po = p_m[pa:pb], p_w[pa:pb], p_off[pa:pb]
             if t > 0 or t0_mode == "second":  # pilot_v3: mốc 0 gồm mọi ví giao dịch trong giây tạo
@@ -186,6 +223,17 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
                     f[f"g_{name}_bad_mean"], f[f"g_{name}_good_mean"] = r.bad.mean(), r.good.mean()
                     f[f"g_{name}_bad_max"], f[f"g_{name}_known_share"] = r.bad.max(), r.known.mean()
                     f[f"g_{name}_n"] = r.size()
+            if fund_days:
+                # B1: ví có liên kết chuyển với ví tạo, quan sát được đến mốc t (gồm mọi lệnh chuyển trước lúc tạo)
+                fm, fw, fo = f_m[fa:fb], f_w[fa:fb], f_off[fa:fb]
+                vis = fo <= t
+                d = pd.DataFrame({"m": fm[vis], "w": fw[vis]}).drop_duplicates()
+                d["bad"], d["good"] = bad[d.w], good[d.w]
+                d["known"] = (wdeg[d.w] > 0).astype(np.int8)
+                r = d.groupby("m")
+                f["g_fund_bad_mean"], f["g_fund_good_mean"] = r.bad.mean(), r.good.mean()
+                f["g_fund_bad_max"], f["g_fund_good_max"] = r.bad.max(), r.good.max()
+                f["g_fund_known_share"], f["g_fund_n"] = r.known.mean(), r.size()
             f["mint"] = mints[f.index]
             outs[t].append(f.reset_index(drop=True))
         if (h // step) % 24 == 0:
@@ -215,10 +263,12 @@ def main() -> None:
     ap.add_argument("--t0", choices=["creator", "second"], default="creator",
                     help="mốc 0: chỉ ví tạo (pilot_v2) hay mọi ví giao dịch trong giây tạo (pilot_v3)")
     ap.add_argument("--half-days", type=float, help="A3: nửa đời trọng số cạnh theo tuổi (ngày); bỏ trống = không suy giảm")
+    ap.add_argument("--fund-days", type=float, default=0,
+                    help="B1: thêm cạnh dòng tiền (lệnh chuyển với ví tạo trong N ngày trước lúc tạo); 0 = tắt")
     ap.add_argument("--roles", action="store_true", help="A1: thêm điểm gộp riêng cho sniper và người mua muộn")
     a = ap.parse_args()
     run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
-        a.shuffle_seeds, a.t0, a.roles, a.half_days)
+        a.shuffle_seeds, a.t0, a.roles, a.half_days, a.fund_days)
 
 
 if __name__ == "__main__":
