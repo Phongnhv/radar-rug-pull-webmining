@@ -32,6 +32,7 @@ from src.data.hf_files import parse_day
 SNIPE_S = 2  # A1: sniper = ví giao dịch trong 2 giây đầu
 EARLY_S = 300  # cạnh mua sớm: lệnh trong 5 phút đầu, khớp mốc chấm lớn nhất
 FUND_MAX = 30  # B1: số ví liên kết chuyển tối đa mỗi token
+REP_A = 5.0  # B2: độ mạnh tiên nghiệm khi làm trơn tỉ lệ xấu của ví
 
 
 def load(t_lo: int, t_hi: int, fund_days: float = 0):
@@ -128,7 +129,7 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
         hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None,
         t0_mode: str = "creator", roles: bool = False, half_days: float | None = None,
-        fund_days: float = 0) -> None:
+        fund_days: float = 0, rep: bool = False) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
@@ -187,6 +188,20 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
         bad = propagate(B, (rug_ts < h).astype(float), k, alpha)
         good = propagate(B, (good_ts < h).astype(float), k, alpha)
         wdeg = np.asarray(B.sum(1)).ravel()
+        if rep:
+            # B2: lịch sử ví dạng đếm thay cho một điểm trung bình cố định, để GBT tự học cách kết hợp.
+            # Chỉ dùng token trong cửa sổ có kết cục trước h (cùng quy ước hạt giống).
+            Bc = B.copy()
+            Bc.data[:] = 1.0
+            kb = rug_ts < h
+            kg = (good_ts < h) & ~kb
+            nb, ng = Bc @ kb.astype(float), Bc @ kg.astype(float)
+            pb = kb.sum() / max(kb.sum() + kg.sum(), 1)
+            bads = (nb + REP_A * pb) / (nb + ng + REP_A)
+            last = lambda msk, ts: np.asarray(Bc.multiply(np.where(msk, ts, 0)[None, :]).max(axis=1).todense()).ravel()
+            lb, lg = last(kb, rug_ts), last(kg, good_ts)
+            age_b = np.where(lb > 0, (h - lb) / 3600, np.nan)
+            age_g = np.where(lg > 0, (h - lg) / 3600, np.nan)
 
         in_win = np.arange(a, b)
         pa, pb = np.searchsorted(p_m, [a, b])
@@ -234,6 +249,19 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
                 f["g_fund_bad_mean"], f["g_fund_good_mean"] = r.bad.mean(), r.good.mean()
                 f["g_fund_bad_max"], f["g_fund_good_max"] = r.bad.max(), r.good.max()
                 f["g_fund_known_share"], f["g_fund_n"] = r.known.mean(), r.size()
+            if rep:
+                d = df[["m", "w", "is_cr"]].copy()
+                d["nb"], d["ng"], d["bads"] = nb[d.w], ng[d.w], bads[d.w]
+                d["ab"], d["ag"] = age_b[d.w], age_g[d.w]
+                d["b1"], d["b3"] = (d.nb >= 1).astype(np.int8), (d.nb >= 3).astype(np.int8)
+                r = d.groupby("m")
+                f["g_rep_nb_sum"], f["g_rep_ng_sum"] = r.nb.sum(), r.ng.sum()
+                f["g_rep_bads_max"], f["g_rep_bads_mean"], f["g_rep_bads_min"] = r.bads.max(), r.bads.mean(), r.bads.min()
+                f["g_rep_nw_bad1"], f["g_rep_nw_bad3"] = r.b1.sum(), r.b3.sum()
+                f["g_rep_bad_age_min"], f["g_rep_good_age_min"] = r.ab.min(), r.ag.min()
+                c = d[d.is_cr == 1].set_index("m")
+                f["g_rep_cr_nb"], f["g_rep_cr_ng"], f["g_rep_cr_bads"] = c.nb, c.ng, c.bads
+                f["g_rep_cr_bad_age"], f["g_rep_cr_good_age"] = c.ab, c.ag
             f["mint"] = mints[f.index]
             outs[t].append(f.reset_index(drop=True))
         if (h // step) % 24 == 0:
@@ -265,10 +293,11 @@ def main() -> None:
     ap.add_argument("--half-days", type=float, help="A3: nửa đời trọng số cạnh theo tuổi (ngày); bỏ trống = không suy giảm")
     ap.add_argument("--fund-days", type=float, default=0,
                     help="B1: thêm cạnh dòng tiền (lệnh chuyển với ví tạo trong N ngày trước lúc tạo); 0 = tắt")
+    ap.add_argument("--rep", action="store_true", help="B2: thêm đặc trưng lịch sử ví dạng đếm, tuổi, tỉ lệ làm trơn")
     ap.add_argument("--roles", action="store_true", help="A1: thêm điểm gộp riêng cho sniper và người mua muộn")
     a = ap.parse_args()
     run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
-        a.shuffle_seeds, a.t0, a.roles, a.half_days, a.fund_days)
+        a.shuffle_seeds, a.t0, a.roles, a.half_days, a.fund_days, a.rep)
 
 
 if __name__ == "__main__":

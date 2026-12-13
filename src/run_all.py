@@ -118,6 +118,17 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
         ("evaluate_b1", py + ["src.evaluate", "--tag", tag, "--suffix", "_b1", "--B", "300", "--pairs",
                               "gbt_graph_k1_b1:gbt_graph_k1_v3", "gbt_graph_k1_b1:gbt_baseline",
                               "gbt_graph_k1_b1:xgb_graph_lbl"]),
+        # B2: lịch sử ví dạng đếm/tuổi/tỉ lệ làm trơn (GBT tự học kết hợp), kèm kiểm tra rò rỉ kết cục xáo trộn.
+        ("graph_k1_b2", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles", "--rep",
+                              "--suffix", "_b2"]),
+        ("gbt_k1_b2", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_b2", *s]),
+        ("graph_k1_b2_shuf", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles", "--rep",
+                                   "--shuffle-seeds", "0", "--suffix", "_b2shuf"]),
+        ("gbt_k1_b2_shuf", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_b2shuf", *s]),
+        ("evaluate_b2", py + ["src.evaluate", "--tag", tag, "--suffix", "_b2", "--B", "300", "--pairs",
+                              "gbt_graph_k1_b2:gbt_graph_k1_v3", "gbt_graph_k1_b2:gbt_baseline",
+                              "gbt_graph_k1_b2:xgb_graph_lbl", "gbt_graph_k1_b2shuf:gbt_baseline",
+                              "gbt_graph_k1_b2:gbt_graph_k1_b2shuf"]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -156,7 +167,9 @@ def write_summary(tag: str) -> None:
                         ("gbt_graph_k1_v3_grp", "v3 + nhóm người mua lặp lại (A5)"),
                         ("gbt_baseline_grp", "GBT + nhóm người mua lặp lại (A5), không lan điểm"),
                         ("gbt_graph_k1_a3", "v3 + tham số lan điểm chọn trên val (A3)"),
-                        ("gbt_graph_k1_b1", "v3 + cạnh dòng tiền (B1)")]:
+                        ("gbt_graph_k1_b1", "v3 + cạnh dòng tiền (B1)"),
+                        ("gbt_graph_k1_b2", "v3 + lịch sử ví học được (B2)"),
+                        ("gbt_graph_k1_b2shuf", "Kiểm tra rò rỉ: B2 với kết cục xáo trộn")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue
