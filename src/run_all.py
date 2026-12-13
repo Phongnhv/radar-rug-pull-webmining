@@ -129,6 +129,45 @@ def steps(preset: str, tag: str, seeds: list[str]) -> list[tuple[str, list[str]]
                               "gbt_graph_k1_b2:gbt_graph_k1_v3", "gbt_graph_k1_b2:gbt_baseline",
                               "gbt_graph_k1_b2:xgb_graph_lbl", "gbt_graph_k1_b2shuf:gbt_baseline",
                               "gbt_graph_k1_b2:gbt_graph_k1_b2shuf"]),
+        # Đợt 8 (ablation, mục 4 ROADMAP), so với bản đầy đủ gbt_graph_k1_v3. Chạy với --tag pilot_v3.
+        *[(f"abl_{n}", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3", "--drop", rx,
+                              "--name", f"abl_{n}", *s])
+          for n, rx in [("nogood", "good"), ("nobad", "bad"), ("noroles", "^g_(snp|late)_"),
+                        ("nobundle", "^(n_slot_other|slot_other_sol|dev_buy_slot)$")]],
+        ("graph_k1_v3hub", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles",
+                                 "--hub-max", "1000000000", "--suffix", "_v3hub"]),
+        ("gbt_k1_v3hub", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3hub", *s]),
+        ("graph_k1_v3nocr", py + ["src.graph.propagate", "--k", "1", *g, "--t0", "second", "--roles",
+                                  "--no-creator", "--suffix", "_v3nocr"]),
+        ("gbt_k1_v3nocr", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3nocr", *s]),
+        *[step for k in (2, 3) for step in [
+            (f"graph_k{k}_v3", py + ["src.graph.propagate", "--k", str(k), *g, "--t0", "second", "--roles",
+                                     "--suffix", "_v3"]),
+            (f"gbt_k{k}_v3", py + ["src.models.gbt", "--graph", str(k), "--graph-suffix", "_v3", *s])]],
+        ("evaluate_abl", py + ["src.evaluate", "--tag", tag, "--suffix", "_abl", "--B", "300", "--pairs",
+                               *[f"gbt_graph_k1_v3:{m}" for m in
+                                 ["gbt_baseline", "abl_nogood", "abl_nobad", "abl_noroles", "abl_nobundle",
+                                  "gbt_graph_k1_v3hub", "gbt_graph_k1_v3nocr", "gbt_graph_k2_v3", "gbt_graph_k3_v3"]]]),
+        # Đợt 9 (C1): độ giống tên token với token đã biết kết cục trong 24 giờ trước
+        ("name_sim", py + ["src.features.name_sim", "--start", score_start, "--end", data_end]),
+        ("gbt_k1_v3_name", py + ["src.models.gbt", "--graph", "1", "--graph-suffix", "_v3", "--extra", "name", *s]),
+        ("gbt_base_name", py + ["src.models.gbt", "--restrict", "1", "--extra", "name", *s]),
+        ("evaluate_c1", py + ["src.evaluate", "--tag", tag, "--suffix", "_c1", "--B", "300", "--pairs",
+                              "gbt_graph_k1_v3_name:gbt_graph_k1_v3", "gbt_baseline_name:gbt_baseline",
+                              "gbt_graph_k1_v3_name:gbt_baseline_name"]),
+        # Đợt 10 (C2, C3): GRU trên chuỗi lệnh sớm; stacking học trên val
+        ("gru_seq", py + ["src.models.seq_gru", *s]),
+        ("stack", py + ["src.models.stack", "--tag", tag, "--name", "stack", "--base", "gbt_graph_k1_v3", "gru_seq"]),
+        ("stack_all", py + ["src.models.stack", "--tag", tag, "--name", "stack_all", "--base",
+                            "gbt_graph_k1_v3_name", "gru_seq", "xgb_graph_lbl"]),
+        ("evaluate_c23", py + ["src.evaluate", "--tag", tag, "--suffix", "_c23", "--B", "300", "--pairs",
+                               "gbt_graph_k1_v3:gru_seq", "stack:gbt_graph_k1_v3", "stack_all:gbt_graph_k1_v3",
+                               "stack_all:xgb_graph_lbl"]),
+        # Đợt 11 (F4): dò nhẹ tham số GNN có nhãn láng giềng trên val (mốc 60 s), rồi chạy đủ seed
+        *[(f"f4_{m}", py + ["src.models.gnn", "--model", m, "--label-feats", "--tune", "60", *s])
+          for m in ("sage", "bwgnn")],
+        ("evaluate_f4", py + ["src.evaluate", "--tag", tag, "--suffix", "_f4", "--B", "300", "--pairs",
+                              "gbt_graph_k1_v3:gnn_sage_lbl_tuned", "gbt_graph_k1_v3:gnn_bwgnn_lbl_tuned"]),
         ("summary", py + ["src.run_all", "--write-summary", "--tag", tag]),
         ("push", ["git", "-C", str(ROOT), "status", "--short"]),  # thay bằng push() bên dưới
     ]
@@ -169,7 +208,21 @@ def write_summary(tag: str) -> None:
                         ("gbt_graph_k1_a3", "v3 + tham số lan điểm chọn trên val (A3)"),
                         ("gbt_graph_k1_b1", "v3 + cạnh dòng tiền (B1)"),
                         ("gbt_graph_k1_b2", "v3 + lịch sử ví học được (B2)"),
-                        ("gbt_graph_k1_b2shuf", "Kiểm tra rò rỉ: B2 với kết cục xáo trộn")]:
+                        ("gbt_graph_k1_b2shuf", "Kiểm tra rò rỉ: B2 với kết cục xáo trộn"),
+                        ("abl_nogood", "Ablation: bỏ điểm tốt (chỉ BadRank)"),
+                        ("abl_nobad", "Ablation: bỏ điểm xấu (chỉ TrustRank)"),
+                        ("abl_noroles", "Ablation: bỏ phân vai sniper (A1)"),
+                        ("abl_nobundle", "Ablation: bỏ đặc trưng bundle (A4)"),
+                        ("gbt_graph_k1_v3hub", "Ablation: giữ ví hub"),
+                        ("gbt_graph_k1_v3nocr", "Ablation: bỏ cạnh ví tạo"),
+                        ("gbt_graph_k2_v3", "Ablation: lan 2 bước"), ("gbt_graph_k3_v3", "Ablation: lan 3 bước"),
+                        ("gbt_graph_k1_v3_name", "v3 + độ giống tên (C1)"),
+                        ("gbt_baseline_name", "GBT + độ giống tên (C1), không lan điểm"),
+                        ("gru_seq", "C2: GRU trên chuỗi lệnh sớm"),
+                        ("stack", "C3: stacking lan điểm + GRU"),
+                        ("stack_all", "C3: stacking lan điểm + tên + GRU + XGB-Graph có nhãn"),
+                        ("gnn_sage_lbl_tuned", "F4: GraphSAGE + nhãn láng giềng, tham số dò trên val"),
+                        ("gnn_bwgnn_lbl_tuned", "F4: BWGNN + nhãn láng giềng, tham số dò trên val")]:
         f = EXPERIMENTS / f"{name}_{tag}.json"
         if not f.exists():
             continue

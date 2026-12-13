@@ -40,13 +40,13 @@ def to_torch_sparse(P, device):
 
 
 class SAGE(nn.Module):
-    def __init__(self, f_in, hidden=HIDDEN, layers=2):
+    def __init__(self, f_in, hidden=HIDDEN, layers=2, dropout=DROPOUT):
         super().__init__()
         dims = [f_in] + [hidden] * layers
         self.self_lin = nn.ModuleList(nn.Linear(a, b) for a, b in zip(dims[:-1], dims[1:]))
         self.nb_lin = nn.ModuleList(nn.Linear(a, b, bias=False) for a, b in zip(dims[:-1], dims[1:]))
         self.out = nn.Linear(hidden, 1)
-        self.drop = nn.Dropout(DROPOUT)
+        self.drop = nn.Dropout(dropout)
 
     def forward(self, x, P):
         h = x
@@ -66,12 +66,12 @@ def beta_thetas(d: int) -> list[list[float]]:
 
 
 class BWGNN(nn.Module):
-    def __init__(self, f_in, hidden=HIDDEN, d=2):
+    def __init__(self, f_in, hidden=HIDDEN, d=2, dropout=DROPOUT):
         super().__init__()
         self.thetas = beta_thetas(d)
         self.d = d
         self.enc = nn.Sequential(nn.Linear(f_in, hidden), nn.ReLU(), nn.Linear(hidden, hidden), nn.ReLU())
-        self.dec = nn.Sequential(nn.Linear(hidden * (d + 1), hidden), nn.ReLU(), nn.Dropout(DROPOUT),
+        self.dec = nn.Sequential(nn.Linear(hidden * (d + 1), hidden), nn.ReLU(), nn.Dropout(dropout),
                                  nn.Linear(hidden, 1))
 
     def forward(self, x, P):
@@ -85,13 +85,16 @@ class BWGNN(nn.Module):
 
 
 MODELS = {"sage": SAGE, "bwgnn": BWGNN}
+DEFAULT = {"hidden": HIDDEN, "lr": LR, "dropout": DROPOUT}
+# F4: lưới dò nhẹ trên val (seed 0, một mốc), rồi chạy đủ seed với tham số tốt nhất
+TUNE_GRID = [{"hidden": h, "lr": lr, "dropout": d} for h in (64, 128) for lr in (0.003, 0.01) for d in (0.2, 0.5)]
 
 
-def train_one(model_name, X, P, y, parts, seed, device):
+def train_one(model_name, X, P, y, parts, seed, device, params=DEFAULT):
     torch.manual_seed(seed)
     np.random.seed(seed)
-    model = MODELS[model_name](X.shape[1]).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=WD)
+    model = MODELS[model_name](X.shape[1], hidden=params["hidden"], dropout=params["dropout"]).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=params["lr"], weight_decay=WD)
     tr = torch.tensor(parts["train"], device=device)
     y_t = torch.tensor(y, dtype=torch.float32, device=device)
     pos = float(y[parts["train"]].mean())
@@ -121,18 +124,35 @@ def train_one(model_name, X, P, y, parts, seed, device):
     return score, best, ep
 
 
-def run_checkpoint(model_name, t, splits, seeds, preds_name, device, use_labels=False) -> dict:
-    t0 = time.time()
+def prepare(t, splits, device, use_labels):
     df, cols, P_sp, A, parts = load_nodes(t, splits)
     X_raw = df[cols].to_numpy(dtype=np.float64, na_value=np.nan)
     if use_labels:
-        # F2b (label trick): thêm nhãn láng giềng đã biết trước đầu giờ tạo làm đầu vào
         L = label_features(A, df.mint.to_numpy(), train_prior(df, parts))
         X_raw = np.hstack([X_raw, L.to_numpy(dtype=np.float64)])
         cols = cols + list(L.columns)
-    X_np = transform(X_raw, parts["train"])
-    X = torch.tensor(X_np, device=device)
-    P = to_torch_sparse(P_sp, device)
+    X = torch.tensor(transform(X_raw, parts["train"]), device=device)
+    return df, cols, X, to_torch_sparse(P_sp, device), parts
+
+
+def tune(model_name, t, splits, device, use_labels) -> tuple[dict, list]:
+    """F4: chọn tham số trên val với seed 0 ở mốc t."""
+    df, _, X, P, parts = prepare(t, splits, device, use_labels)
+    y = df.label.fillna(0).astype(int).to_numpy()
+    rows = []
+    for pr in TUNE_GRID:
+        t0 = time.time()
+        _, ap_val, ep = train_one(model_name, X, P, y, parts, 0, device, pr)
+        rows.append({**pr, "val_pr_auc": float(ap_val), "epochs": ep})
+        print(f"[tune {model_name} {t}s] {pr} val PR-AUC {ap_val:.4f} ({ep} epoch, {time.time() - t0:.0f}s)", flush=True)
+    best = max(rows, key=lambda r: r["val_pr_auc"])
+    return {k: best[k] for k in DEFAULT}, rows
+
+
+def run_checkpoint(model_name, t, splits, seeds, preds_name, device, use_labels=False, params=DEFAULT) -> dict:
+    t0 = time.time()
+    # F2b (label trick, use_labels): thêm nhãn láng giềng đã biết trước đầu giờ tạo làm đầu vào
+    df, cols, X, P, parts = prepare(t, splits, device, use_labels)
     y = df.label.fillna(0).astype(int).to_numpy()
     sub = {k: df.iloc[v][["mint", "created_ts", "label", "is_new_creator"]].reset_index(drop=True)
            for k, v in parts.items()}
@@ -140,12 +160,12 @@ def run_checkpoint(model_name, t, splits, seeds, preds_name, device, use_labels=
         sub[k]["label"] = sub[k]["label"].astype(int)
     runs = []
     for seed in seeds:
-        score, ap_val, ep = train_one(model_name, X, P, y, parts, seed, device)
+        score, ap_val, ep = train_one(model_name, X, P, y, parts, seed, device, params)
         for k in ("val", "test"):
             sub[k]["score"] = score[parts[k]]
             sub[k][f"score_s{seed}"] = sub[k]["score"]
         thr = best_threshold(sub["val"].label.values, sub["val"].score.values)
-        runs.append({"seed": seed, "params": {"hidden": HIDDEN, "lr": LR, "epochs": ep}, "thr": thr,
+        runs.append({"seed": seed, "params": {**params, "epochs": ep}, "thr": thr,
                      "val": report(sub["val"], "score", thr), "test": report(sub["test"], "score", thr)})
         print(f"[{model_name} {t}s seed {seed}] val PR-AUC {ap_val:.3f}, test PR-AUC "
               f"{runs[-1]['test']['all']['pr_auc']:.3f}, {ep} epoch ({time.time() - t0:.0f}s)", flush=True)
@@ -177,16 +197,22 @@ def main() -> None:
     ap.add_argument("--cpu", action="store_true")
     ap.add_argument("--label-feats", action="store_true",
                     help="F2b: thêm nhãn láng giềng đã biết làm đầu vào (label trick); tên kết quả thêm _lbl")
+    ap.add_argument("--tune", type=int, metavar="T", help="F4: dò tham số trên val ở mốc T (seed 0) rồi chạy đủ seed; tên thêm _tuned")
     a = ap.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() and not a.cpu else "cpu")
     print(f"thiết bị: {device}" + (f" ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else ""),
           flush=True)
     splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
-    name = f"gnn_{a.model}" + ("_lbl" if a.label_feats else "")
-    results = [run_checkpoint(a.model, t, splits, a.seeds, f"{name}_{a.tag}", device, a.label_feats)
+    name = f"gnn_{a.model}" + ("_lbl" if a.label_feats else "") + ("_tuned" if a.tune is not None else "")
+    params, grid = DEFAULT, None
+    if a.tune is not None:
+        params, grid = tune(a.model, a.tune, splits, device, a.label_feats)
+        print(f"F4: chọn {params}", flush=True)
+    results = [run_checkpoint(a.model, t, splits, a.seeds, f"{name}_{a.tag}", device, a.label_feats, params)
                for t in a.checkpoints]
     out = EXPERIMENTS / f"{name}_{a.tag}.json"
-    out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
+    out.write_text(json.dumps({"splits": splits, "params": params, "tune_grid": grid, "results": results},
+                              indent=2, ensure_ascii=False))
     print(f"-> {out}")
 
 

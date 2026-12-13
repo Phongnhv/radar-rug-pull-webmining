@@ -35,7 +35,7 @@ FUND_MAX = 30  # B1: số ví liên kết chuyển tối đa mỗi token
 REP_A = 5.0  # B2: độ mạnh tiên nghiệm khi làm trơn tỉ lệ xấu của ví
 
 
-def load(t_lo: int, t_hi: int, fund_days: float = 0):
+def load(t_lo: int, t_hi: int, fund_days: float = 0, no_creator: bool = False):
     """Mã hóa ví và token thành số nguyên ngay trong DuckDB để tiết kiệm RAM.
 
     Token được đánh số m theo thứ tự thời gian tạo; cạnh được sắp theo thời gian.
@@ -61,7 +61,7 @@ def load(t_lo: int, t_hi: int, fund_days: float = 0):
             SELECT t.wallet, t.mint, t.ts, t.offset_s FROM read_parquet('{trades}') t
             WHERE t.offset_s <= {EARLY_S} AND t.ts < {t_hi} AND t.ts >= {t_lo}
             UNION ALL
-            SELECT creator, mint, created_ts, 0 FROM tk WHERE created_ts >= {t_lo}
+            SELECT creator, mint, created_ts, 0 FROM tk WHERE created_ts >= {t_lo} AND NOT {no_creator}
         ) GROUP BY wallet, mint
     """)
     if fund_days:
@@ -129,11 +129,11 @@ def propagate(B: sp.csr_matrix, seed: np.ndarray, k: int, alpha: float) -> np.nd
 def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: float,
         hub_max: int, checkpoints: list[int], suffix: str = "", shuffle_seed: int | None = None,
         t0_mode: str = "creator", roles: bool = False, half_days: float | None = None,
-        fund_days: float = 0, rep: bool = False) -> None:
+        fund_days: float = 0, rep: bool = False, no_creator: bool = False) -> None:
     s, e = int(parse_day(start).timestamp()), int(parse_day(end).timestamp())
     window, step = int(window_days * 86400), int(step_h * 3600)
     t0 = time.time()
-    tok, ed, nW = load(s - window, e, fund_days)
+    tok, ed, nW = load(s - window, e, fund_days, no_creator)
     nM = len(tok)
     print(f"đã nạp {nM:,} token, {len(ed['w']):,} cạnh, {nW:,} ví ({time.time() - t0:.0f}s)", flush=True)
 
@@ -219,6 +219,8 @@ def run(start: str, end: str, k: int, alpha: float, window_days: float, step_h: 
                                "is_cr": np.r_[np.ones(len(in_win), dtype=np.int8), np.zeros(len(pm), dtype=np.int8)],
                                "off": np.r_[np.zeros(len(in_win), dtype=np.int64), po]})
             df = df.drop_duplicates(["m", "w"])
+            if no_creator:  # ablation: không có cạnh ví tạo, cũng không chấm qua ví tạo
+                df = df[df.is_cr == 0]
             df["bad"], df["good"], df["deg"] = bad[df.w], good[df.w], wdeg[df.w]
             df["known"] = (df.deg > 0).astype(np.int8)
             g = df.groupby("m")
@@ -293,11 +295,12 @@ def main() -> None:
     ap.add_argument("--half-days", type=float, help="A3: nửa đời trọng số cạnh theo tuổi (ngày); bỏ trống = không suy giảm")
     ap.add_argument("--fund-days", type=float, default=0,
                     help="B1: thêm cạnh dòng tiền (lệnh chuyển với ví tạo trong N ngày trước lúc tạo); 0 = tắt")
+    ap.add_argument("--no-creator", action="store_true", help="ablation: bỏ cạnh ví tạo (chỉ cạnh người mua/bán)")
     ap.add_argument("--rep", action="store_true", help="B2: thêm đặc trưng lịch sử ví dạng đếm, tuổi, tỉ lệ làm trơn")
     ap.add_argument("--roles", action="store_true", help="A1: thêm điểm gộp riêng cho sniper và người mua muộn")
     a = ap.parse_args()
     run(a.start, a.end, a.k, a.alpha, a.window_days, a.step_hours, a.hub_max, a.checkpoints, a.suffix,
-        a.shuffle_seeds, a.t0, a.roles, a.half_days, a.fund_days, a.rep)
+        a.shuffle_seeds, a.t0, a.roles, a.half_days, a.fund_days, a.rep, a.no_creator)
 
 
 if __name__ == "__main__":

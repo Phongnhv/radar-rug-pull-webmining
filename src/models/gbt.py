@@ -10,6 +10,7 @@ Ví dụ:
 import argparse
 import itertools
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -21,7 +22,7 @@ from src.data.hf_files import parse_day
 from src.eval import best_threshold, report
 from src.features.baseline_features import ID_COLS
 
-EXTRA = {"group": "_grp"}  # đặc trưng bổ sung (file <tên>_feats_<t>s.parquet) -> hậu tố tên kết quả
+EXTRA = {"group": "_grp", "name": "_name"}  # đặc trưng bổ sung (file <tên>_feats_<t>s.parquet) -> hậu tố tên kết quả
 GRID = {"learning_rate": [0.05, 0.1], "max_leaf_nodes": [15, 31], "l2_regularization": [0.0, 1.0]}
 
 
@@ -57,20 +58,26 @@ def fit_select(tr, va, cols, seed=0, params=None):
 
 def run_checkpoint(t: int, splits: dict, seeds=(0, 1, 2), graph_k: int | None = None,
                    restrict_k: int | None = None, preds_name: str | None = None,
-                   graph_suffix: str = "", extra=()) -> dict:
+                   graph_suffix: str = "", extra=(), drop: str | None = None) -> dict:
     df = pd.read_parquet(PROC / f"features_{t}s.parquet")
     for e in extra:  # A5...: token không có dòng trong file bổ sung = 0 (không có ví chung)
         x = pd.read_parquet(PROC / f"{e}_feats_{t}s.parquet")
-        df = df.merge(x, on="mint", how="left")
-        cnt = [c for c in x.columns if c != "mint" and not c.endswith("rate2")]
-        df[cnt] = df[cnt].fillna(0)
+        df = df.merge(x, on="mint", how="left", indicator=True)
+        # chỉ điền 0 cho token không có dòng trong file (giữ NaN có nghĩa trong file, vd tỉ lệ không xác định)
+        cnt = [c for c in x.columns if c != "mint" and not c.endswith("rate2") and not c.endswith("_rate")]
+        miss = df.pop("_merge") == "left_only"
+        df.loc[miss, cnt] = 0
     df = df[~df.exclude].copy()
     # restrict_k: chỉ giữ token có đặc trưng đồ thị (để baseline và bản có đồ thị chấm trên cùng tập)
     k_rows = graph_k or restrict_k
     if k_rows:
         g = pd.read_parquet(PROC / f"graph_feats_{t}s_k{k_rows}{graph_suffix if graph_k else ''}.parquet")
         df = df.merge(g if graph_k else g[["mint"]], on="mint", how="inner")
-    return fit_report(df, t, splits, seeds, preds_name)
+    # Ablation: bỏ các cột khớp biểu thức chính quy drop
+    drop_cols = [c for c in df.columns if drop and re.search(drop, c)]
+    if drop:
+        print(f"[{t}s] bỏ {len(drop_cols)} cột: {drop_cols}", flush=True)
+    return fit_report(df, t, splits, seeds, preds_name, drop_cols)
 
 
 def fit_report(df: pd.DataFrame, t: int, splits: dict, seeds=(0, 1, 2), preds_name: str | None = None,
@@ -116,12 +123,16 @@ def main() -> None:
     ap.add_argument("--restrict", type=int, metavar="K",
                     help="không thêm đặc trưng đồ thị, nhưng chỉ dùng các token có graph_feats_k{K}")
     ap.add_argument("--graph-suffix", default="", help="hậu tố file đặc trưng đồ thị, vd _shuf (kiểm tra rò rỉ)")
+    ap.add_argument("--drop", help="ablation: bỏ các cột khớp biểu thức chính quy này")
+    ap.add_argument("--name", help="đặt tên kết quả (mặc định suy từ --graph/--extra)")
     ap.add_argument("--extra", nargs="+", default=[], choices=list(EXTRA), help="đặc trưng bổ sung, vd group (A5)")
     a = ap.parse_args()
     splits = {k: tuple(getattr(a, k)) if getattr(a, k) else SPLITS[k] for k in ("train", "val", "test")}
     EXPERIMENTS.mkdir(exist_ok=True)
-    name = (f"gbt_graph_k{a.graph}{a.graph_suffix}" if a.graph else "gbt_baseline") + "".join(EXTRA[e] for e in a.extra)
-    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict, f"{name}_{a.tag}", a.graph_suffix, a.extra)
+    name = a.name or ((f"gbt_graph_k{a.graph}{a.graph_suffix}" if a.graph else "gbt_baseline")
+                      + "".join(EXTRA[e] for e in a.extra))
+    results = [run_checkpoint(t, splits, a.seeds, a.graph, a.restrict, f"{name}_{a.tag}", a.graph_suffix, a.extra,
+                              a.drop)
                for t in a.checkpoints]
     out = EXPERIMENTS / f"{name}_{a.tag}.json"
     out.write_text(json.dumps({"splits": splits, "results": results}, indent=2, ensure_ascii=False))
