@@ -32,12 +32,12 @@ Mỗi đợt là **một lệnh `run_all` với danh sách bước**, chạy n�
 | 5 | Acer | Kéo CSV Lenovo; `a3_final` (thêm cấu hình ghép, chọn theo từng mốc trên val), `gbt_k1_a3` 3 seed, `evaluate_a3`, `summary`, `push` | ~40 phút | 60 phút |
 | 6 | Acer | B1 cạnh dòng tiền (`b1_transfers`, `graph_k1_b1`, `gbt_k1_b1`, `evaluate_b1`). Kết quả 13/12: bảng transfer chỉ có chuyển token pump, không có SOL; không giúp | 21 phút | — |
 | 7 | Acer | B2 lịch sử ví (`graph_k1_b2`, `gbt_k1_b2`, bản xáo trộn, `evaluate_b2`). Kết quả 13/12: không hơn v3 | 35 phút | — |
-| 8 | Acer | Ablation (mục 4 ROADMAP): `abl_nogood`, `abl_nobad`, `abl_noroles`, `abl_nobundle`, giữ hub, bỏ cạnh ví tạo, k=2, k=3, `evaluate_abl` | ~1,5 giờ | 2 giờ |
-| 9 | Acer | C1 độ giống tên: `name_sim`, `gbt_k1_v3_name`, `gbt_base_name`, `evaluate_c1` | ~35 phút | 50 phút |
-| 10 | Acer | C2 GRU chuỗi lệnh (`gru_seq`), C3 stacking (`stack`, `stack_all`), `evaluate_c23` | ~1 giờ | 1,5 giờ |
-| 11 | Acer | F4 dò tham số GNN có nhãn láng giềng ở mốc 60 s rồi chạy đủ seed (`f4_sage`, `f4_bwgnn`), `evaluate_f4` | ~3 giờ | 4 giờ |
+| 8 | Acer | Ablation (mục 4 ROADMAP): `abl_nogood`, `abl_nobad`, `abl_noroles`, `abl_nobundle`, giữ hub, bỏ cạnh ví tạo, k=2, k=3, `evaluate_abl`. Xong 13/12, xem docs/KET_QUA_DOT8_10.md | ~1,5 giờ | — |
+| 9 | Acer | C1 độ giống tên: `name_sim`, `gbt_k1_v3_name`, `gbt_base_name`, `evaluate_c1`. Xong 13/12: không giúp | ~35 phút | — |
+| 10 | Acer | C2 GRU chuỗi lệnh (`gru_seq`), C3 stacking (`stack`, `stack_all`), `evaluate_c23`. Xong 13/12: GRU kém xa, stacking chỉ +0,001 | ~1 giờ | — |
+| 11 | **Lenovo** (khi người dùng cho chạy) | F4 dò tham số GNN có nhãn láng giềng ở mốc 60 s rồi chạy đủ seed (`f4_sage`, `f4_bwgnn`), `evaluate_f4`; push chỉ file của mình (`--push-paths`). Lưới chỉ còn hidden=64 (4 cấu hình): hidden=128 tràn VRAM GTX 1650 của Acer, chậm ~17 lần, và trên val không hơn. Acer đã dừng F4 ngày 13/12 | ~1–1,5 giờ | 2 giờ |
 
-Đợt 8–11 giao một lệnh dài cho Acer (Lenovo đang được người dùng dùng), push sau mỗi đợt. Chưa làm: mở rộng tập test (câu hỏi mở 19/12) và chạy lại toàn bộ để kiểm tra tái lập (22/12, sau khi đóng băng code).
+Đợt 8–10 chạy trên Acer, xong 13/12 (commit 7a6a736). Đợt 11 (F4) chuyển sang Lenovo theo quyết định của người dùng ngày 13/12. Chưa làm: mở rộng tập test (câu hỏi mở 19/12) và chạy lại toàn bộ để kiểm tra tái lập (22/12, sau khi đóng băng code).
 
 Đợt 1, 2 và 2' chạy song song. Đợt 3 chờ kết quả E2 (bundle), E3 (sniper), E4 (nhóm lặp lại), vì các con số đó quyết định giữ hay bỏ A4, A1, A5. Kết quả (13/12): E2, E3, E4 đều có tín hiệu rõ, nên giữ cả ba. A2 (suy giảm theo thời gian) để sau vì E6 không thấy trôi. Mốc 0 giây của pilot_v2 chỉ dùng ví tạo trong khi đồ thị token–token của baseline dùng mọi lệnh trong giây tạo: pilot_v3 thống nhất cho mọi mô hình.
 
