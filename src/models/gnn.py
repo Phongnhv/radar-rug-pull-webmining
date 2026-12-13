@@ -86,8 +86,9 @@ class BWGNN(nn.Module):
 
 MODELS = {"sage": SAGE, "bwgnn": BWGNN}
 DEFAULT = {"hidden": HIDDEN, "lr": LR, "dropout": DROPOUT}
-# F4: lưới dò nhẹ trên val (seed 0, một mốc), rồi chạy đủ seed với tham số tốt nhất
-TUNE_GRID = [{"hidden": h, "lr": lr, "dropout": d} for h in (64, 128) for lr in (0.003, 0.01) for d in (0.2, 0.5)]
+# F4: lưới dò nhẹ trên val (seed 0, một mốc), rồi chạy đủ seed với tham số tốt nhất.
+# Bỏ hidden=128: tràn VRAM GTX 1650 4 GB (chậm ~17 lần), và trên val 60 s không hơn 64 (0,5614 so với 0,5626).
+TUNE_GRID = [{"hidden": h, "lr": lr, "dropout": d} for h in (64,) for lr in (0.003, 0.01) for d in (0.2, 0.5)]
 
 
 def train_one(model_name, X, P, y, parts, seed, device, params=DEFAULT):
